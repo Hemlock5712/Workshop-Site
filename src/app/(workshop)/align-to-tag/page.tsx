@@ -21,8 +21,9 @@ const linkStyle =
  * noise from other tags cannot move the goal; a spot recorded at each tag on
  * calibration day, both alliances, so no alliance flip.
  *
- * `Vision` keeps the newest frame of the loop. `whereTagSays(id)` loops over
- * its `fiducialTargets` and returns `getRobotPose_FieldSpace()` for that tag
+ * `Vision` keeps every frame of the loop, from every camera (`newestFrames`,
+ * cleared in `update`). `whereTagSays(id)` loops over their `fiducialTargets`
+ * and returns `getRobotPose_FieldSpace()` for that tag
  * (per-tag MegaTag1, `t6r_fs`, no gyro), only when `fielded` (an unplaced tag
  * reads as an all-zero pose) and ambiguity is under 0.7 (Limelight's
  * documented limit, and the vision lesson's). `TagPose` holds one value,
@@ -84,8 +85,8 @@ export default function AlignToTag() {
         <p>
           Each picture from the Limelight lists every tag it saw. For each tag,
           it also says where the robot is, using that tag alone.{" "}
-          <code>Vision</code> keeps the newest picture, and{" "}
-          <code>whereTagSays</code> looks through it for one tag.
+          <code>Vision</code> keeps every picture from this loop, and{" "}
+          <code>whereTagSays</code> looks through them for one tag.
         </p>
 
         <CodeBlock
@@ -93,21 +94,21 @@ export default function AlignToTag() {
           filename="src/main/java/first/robot/mechanisms/Vision.java"
           highlightLines={[
             4, 5, 8, 13, 14, 15, 16, 17, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-            32, 33, 34,
+            32, 33,
           ]}
           code={`public class Vision {
   // ... drivetrain and cameras, unchanged
 
-  // The newest picture from this loop, for Align to Tag. Empty when no picture came in.
-  private LimelightResults newestFrame = null;
+  // Every picture from this loop, from every camera, for Align to Tag.
+  private final List<LimelightResults> newestFrames = new ArrayList<>();
 
   private void update() {
-    newestFrame = null;
+    newestFrames.clear();
     // ... the rest of update, unchanged
   }
 
   private void addFrame(Limelight camera, LimelightResults frame) {
-    newestFrame = frame;
+    newestFrames.add(frame);
     for (FiducialTarget tag : frame.fiducialTargets) {
       Telemetry.getTable("Vision")
           .log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
@@ -117,14 +118,13 @@ export default function AlignToTag() {
   }
 
   public Optional<Pose2d> whereTagSays(int tagId) {
-    if (newestFrame == null) {
-      return Optional.empty();
-    }
-    for (FiducialTarget tag : newestFrame.fiducialTargets) {
-      // Skip a tag Limelight could not place (its pose is all zeros) or one seen at an angle where
-      // its answer may be flipped. Above 0.7 ambiguity is not reliable.
-      if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
-        return Optional.of(tag.getRobotPose_FieldSpace().toPose2d());
+    for (LimelightResults frame : newestFrames) {
+      for (FiducialTarget tag : frame.fiducialTargets) {
+        // Skip a tag Limelight could not place (its pose is all zeros) or one seen at an angle
+        // where its answer may be flipped. Above 0.7 ambiguity is not reliable.
+        if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
+          return Optional.of(tag.getRobotPose_FieldSpace().toPose2d());
+        }
       }
     }
     return Optional.empty();
