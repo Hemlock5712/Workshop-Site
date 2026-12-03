@@ -152,21 +152,26 @@ export default function AlignToTag() {
   }
 
   public Pose2d get() {
+    Pose2d odometrySays = drivetrain.getPose();
     for (FiducialTarget tag : camera.getLatestResults().fiducialTargets) {
       // Only our tag. Skip it if Limelight could not place it (its pose is all zeros) or saw it at
       // an angle where its answer may be flipped. Above 0.7 ambiguity is not reliable.
       if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
         Pose2d tagSays = tag.getRobotPose_FieldSpace().toPose2d();
-        // How far the tag says we are from the spot, added to where odometry says we are.
-        goal = drivetrain.getPose().plus(spot.minus(tagSays));
+        // How far the spot is from where the tag says we are.
+        Transform2d robotToSpot = spot.minus(tagSays);
+        // Go that same distance from where odometry says we are. That is the spot, by odometry.
+        goal = odometrySays.plus(robotToSpot);
       }
     }
     if (goal == null) {
       // Never seen: say we are already on the spot, so nothing moves.
       return spot;
     }
-    // As far from the spot as odometry says we are from the goal.
-    return spot.plus(drivetrain.getPose().minus(goal));
+    // How far we are from the goal, by odometry.
+    Transform2d goalToRobot = odometrySays.minus(goal);
+    // Go that same distance from the spot. That is where we are, by the tag.
+    return spot.plus(goalToRobot);
   }
 }`}
         />
