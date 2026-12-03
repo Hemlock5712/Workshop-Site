@@ -52,10 +52,10 @@ export default function MotionMagic() {
       time="6 minutes"
     >
       <p>
-        Plain position control asks for the whole move at once. Motion Magic
-        hands the loop a moving target instead, so the mechanism accelerates,
-        cruises, and stops smoothly. The Slot 0 gains you already saved carry
-        over unchanged.
+        Plain position control asks for the whole move at once, so the mechanism
+        lurches toward the target. Motion Magic moves the target a little at a
+        time instead, so the mechanism speeds up, cruises, and slows to a smooth
+        stop. The Slot 0 gains you already saved still work as they are.
       </p>
 
       <MechanismSelector />
@@ -63,14 +63,10 @@ export default function MotionMagic() {
       <Split>
         <div className="measure flex flex-col gap-pad [&>p]:m-0 [&>p]:prose-body">
           <p>
-            Motion Magic calculates a target that moves from where the mechanism
-            is to where you asked it to go, one small step at a time.
-          </p>
-          <p>
-            It needs two values. A cruise velocity caps the speed, and an
-            acceleration limits how fast the speed changes. There is a third
-            value, jerk, which we don&apos;t recommend tuning unless the
-            mechanism is very heavy.
+            It needs two values. A <strong>cruise velocity</strong> caps the top
+            speed, and an <strong>acceleration</strong> limits how quickly the
+            speed can change. There is a third value, jerk, which you can leave
+            alone unless the mechanism is very heavy.
           </p>
         </div>
       </Split>
@@ -164,8 +160,8 @@ export default function MotionMagic() {
             a config you save.
           </Mech>
           <li>
-            Leave jerk at zero. Zero means no jerk limit, and the profile stays
-            a plain trapezoid.
+            Leave jerk at zero. Zero means no jerk limit, so the speed ramps up,
+            holds, and ramps down in straight lines.
           </li>
           <li>
             Press <strong>Apply</strong>.

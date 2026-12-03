@@ -43,7 +43,16 @@ export default function PIDControl() {
       ]}
       time="13 minutes"
     >
-      <p>The Talon FX runs the control loop itself.</p>
+      <p>
+        A <strong>control loop</strong> checks where the mechanism is and
+        compares that with where you asked it to be. Then it changes the
+        motor&apos;s voltage to close the gap. The Talon FX runs this loop
+        itself, a thousand times a second. The numbers that decide how hard it
+        pushes are called <strong>gains</strong>. Feedforward gains such as{" "}
+        <code>kG</code> push by an amount you can predict. Feedback gains such
+        as <code>kP</code> react to the <strong>error</strong>, the gap between
+        the target and the measurement.
+      </p>
 
       <MechanismSelector />
 
@@ -58,9 +67,9 @@ export default function PIDControl() {
           icon={<BookOpen className="h-5 w-5" />}
         />
         <p>
-          If that site is blocked, the steps on this page recreate the guide.
-          CTRE tunes in torque current with FOC, and we rewrote it in volts. It
-          is based on CTRE&apos;s dyno testing, so it should be fairly accurate.
+          If that site is blocked, the steps on this page follow the same order,
+          rewritten for volts. Your gains are in volts per rotation, so they can
+          look very different from a guide that uses other units.
         </p>
       </LessonSection>
 
@@ -71,20 +80,6 @@ export default function PIDControl() {
           on a real gearbox.
         </p>
         <MechanismPlayground />
-      </LessonSection>
-
-      <LessonSection id="units-and-sizes" title="Units and sizes">
-        <p>
-          Every gain is output per unit of input. Here the output is volts and
-          the input is rotations. The numbers you tune can look nothing like a
-          guide written for another unit.
-        </p>
-        <p>
-          Rotations are why an arm <code>kP</code> looks big. An error of 0.01
-          rotations is 3.6 degrees, so a <code>kP</code> of 20 answers it with
-          only 0.2 V. A Kraken X44 needs about 0.093 V per rps of its own speed,
-          so a flywheel <code>kV</code> in motor rotations lands near that.
-        </p>
       </LessonSection>
 
       <LessonSection id="feedforward-first" title="Tune the gains">

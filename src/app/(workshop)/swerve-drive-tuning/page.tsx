@@ -58,15 +58,15 @@ export default function SwerveDriveTuning() {
         </>,
         <>AdvantageScope connected to the robot, for live plots.</>,
         <>Phoenix Tuner X, the driver station, and six meters of carpet.</>,
-        <>A tape measure, and a wall you may push against.</>,
+        <>A tape measure.</>,
       ]}
       time="14 minutes"
     >
       <p>
         The generator gave you a <code>TunerConstants.java</code> with guessed
         gains and measurements. This lesson tunes the steer motors, checks the
-        wheel radius, measures top speed and slip current, then closes the drive
-        loop.
+        wheel radius, measures top speed, sets the slip current, then closes the
+        drive loop.
       </p>
 
       <LessonSection id="steer-gains" title="Tune the steer gains">
@@ -177,36 +177,12 @@ export default function SwerveDriveTuning() {
           </li>
         </ol>
         <p>
-          We can also use a stator current limit to keep a wheel from slipping
-          when the robot accelerates hard.
+          Wheel slip is when a wheel spins on the carpet instead of pushing the
+          robot. <code>kSlipCurrent</code> caps how much current the drive
+          motors can use, so the wheels push as hard as they can without
+          spinning. The generator ships 120 A. CTRE&apos;s guide, linked below,
+          shows how to find the right number for your robot.
         </p>
-        <ol className="ml-5 list-decimal space-y-2">
-          <li>
-            Drive the robot up to a wall on carpet and square it up so all four
-            wheels point into the wall.
-          </li>
-          <li>
-            In Tuner X, open one drive motor and plot its stator current and its
-            velocity.
-          </li>
-          <li>
-            Push the stick forward slowly, a little at a time, and watch both
-            traces.
-          </li>
-        </ol>
-        <p>
-          Current climbs while velocity sits at zero. When the velocity goes up,
-          the tire has let go, and the stator current at that moment is your
-          slip current. Set <code>kSlipCurrent</code> slightly below it. If the
-          trace flattens at the shipped 120 A and the wheel never breaks loose,
-          raise the constant and try again.
-        </p>
-        <Box variant="alert-danger" title="Stalled motors get hot fast">
-          <p>
-            Keep each push short and let go of the stick between attempts. One
-            person on the disable, somebody else on the laptop.
-          </p>
-        </Box>
         <p>Both numbers go in the same file.</p>
         <CodeBlock
           language="java"
@@ -252,9 +228,10 @@ public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(4.54);`}
     new Slot0Configs().withKP(0.2).withKI(0).withKD(0).withKS(0).withKV(0.124);`}
         />
         <p>
-          The request has no deadband of its own, because Phoenix&apos;s version
-          cuts off every speed under it. The controller ignores the bottom 10%
-          of each stick instead and stretches the rest back over the full range.
+          A <strong>deadband</strong> is a small zone around the center of a
+          stick that counts as zero. Ours lives on the controller. It ignores
+          the bottom 10% of each stick and stretches the rest back over the full
+          range, so even the slowest speeds are still reachable.
         </p>
         <p>
           To find your own deadband, open the driver station, take your hands
@@ -335,17 +312,16 @@ driver.getController().setRightXDeadband(0.05);`}
           },
           {
             id: 4,
-            question:
-              "Against the wall, current climbs while velocity sits at zero, then the velocity goes up. What goes in kSlipCurrent?",
+            question: "What is kSlipCurrent for?",
             options: [
-              "The stator current well after the jump, with the wheel spinning",
-              "The velocity at the jump",
-              "A value slightly below the stator current at the moment the velocity went up",
-              "70 A, the supply limit driveInitialConfigs already sets",
+              "It sets the robot's top speed",
+              "It limits how fast the steer motors can turn",
+              "It caps the drive motors' current, so a wheel pushes hard without spinning on the carpet",
+              "It turns the drive motors off when the battery is low",
             ],
             correctAnswer: 2,
             explanation:
-              "While the tire grips, velocity stays at zero and current keeps climbing. The velocity going up is the tire letting go. A limit slightly below that current keeps the wheel from slipping.",
+              "A wheel that gets more current than the carpet can take spins in place instead of pushing. Capping the current just below that point keeps the tire gripping. Top speed is kSpeedAt12Volts.",
           },
           {
             id: 5,
