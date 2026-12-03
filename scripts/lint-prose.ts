@@ -195,6 +195,7 @@ const SKIP_ELEMENTS = new Set([
   "InteractivePidPlayground",
   "InteractiveFlywheelPlayground",
   "InteractiveElevatorPlayground",
+  "TagPoseExplainer",
   "CodeBlock",
   "CodeBlockLive",
   "GitHubContent",
@@ -423,7 +424,8 @@ function extract(source: ts.SourceFile): Extracted {
         tag === "MechanismPlayground" ||
         tag === "InteractivePidPlayground" ||
         tag === "InteractiveFlywheelPlayground" ||
-        tag === "InteractiveElevatorPlayground"
+        tag === "InteractiveElevatorPlayground" ||
+        tag === "TagPoseExplainer"
       ) {
         out.playgrounds += 1;
       }

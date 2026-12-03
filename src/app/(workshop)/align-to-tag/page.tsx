@@ -3,6 +3,7 @@ import LessonSection from "@/components/lesson/LessonSection";
 import CodeBlock from "@/components/CodeBlock";
 import Box from "@/components/Box";
 import Quiz from "@/components/Quiz";
+import TagPoseExplainer from "@/components/TagPoseExplainer";
 import Link from "next/link";
 import { lessonMetadata } from "@/lib/lessonMetadata";
 
@@ -69,7 +70,7 @@ export default function AlignToTag() {
         </>,
       ]}
       branch="swerve-align-to-tag"
-      time="12 minutes"
+      time="14 minutes"
     >
       <p>
         Drive to Point drives on the field pose, which mixes every tag the
@@ -190,6 +191,8 @@ export default function AlignToTag() {
           faces the tag. Then hold the button. The closer the last sighting is
           to the spot, the less the wheels have to guess.
         </p>
+
+        <TagPoseExplainer />
         <p>
           Now add <code>alignToTag</code> to{" "}
           <code>CommandSwerveDrivetrain</code>, under <code>driveToPoint</code>.
