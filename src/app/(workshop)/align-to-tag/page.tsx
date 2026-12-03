@@ -185,6 +185,12 @@ export default function AlignToTag() {
           same one LimelightLib uses by default for a lone tag.
         </p>
         <p>
+          If the camera never sees the tag, the robot does not move. So get
+          close first, with Drive to Point or a path, and stop where the camera
+          faces the tag. Then hold the button. The closer the last sighting is
+          to the spot, the less the wheels have to guess.
+        </p>
+        <p>
           Now add <code>alignToTag</code> to{" "}
           <code>CommandSwerveDrivetrain</code>, under <code>driveToPoint</code>.
           It is the same kind of path as Drive to Point, but BLine reads the
