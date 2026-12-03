@@ -69,7 +69,7 @@ export default function AlignToTag() {
         </>,
       ]}
       branch="swerve-align-to-tag"
-      time="10 minutes"
+      time="12 minutes"
     >
       <p>
         Drive to Point drives on the field pose, which mixes every tag the
