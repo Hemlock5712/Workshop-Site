@@ -61,27 +61,28 @@ export default function ConditionsAndLogging() {
     >
       <p>
         Every mechanism command so far uses <code>runRepeatedly</code>, so it
-        never ends. A routine needs another way to know when that command has
-        finished, or should be considered finished. Then we log that answer, so
-        you can see it come true.
+        never ends, and a routine cannot wait for it to finish. Instead, each
+        mechanism answers one question: have I arrived? This lesson adds that
+        answer, then saves it to a log file so you can watch it come true on a
+        graph.
       </p>
 
       <MechanismSelector />
 
       <LessonSection id="sensor-condition" title="The arrival question">
         <Mech for="arm" as="p">
-          First, decide what tolerance counts as good enough. The arm is
-          measured as an angle, so its tolerance is an angle too. WPILib&apos;s{" "}
-          <code>Angle</code> type converts between rotations, degrees and
-          radians for you. Degrees are the easiest of the three to picture, so
-          we will make the tolerance one degree.
+          First, decide how close counts as arrived. That margin is the{" "}
+          <strong>tolerance</strong>. The arm is measured as an angle, so its
+          tolerance is an angle too. WPILib&apos;s <code>Angle</code> type
+          handles the units for you, so you can write it in degrees, the easiest
+          unit to picture. We use one degree.
         </Mech>
         <Mech for="flywheel" as="p">
-          First, decide what tolerance counts as good enough. The flywheel is
-          measured as a speed, so its tolerance is a speed too. WPILib&apos;s{" "}
-          <code>AngularVelocity</code> type converts between rotations a second,
-          RPM and radians a second for you. We will make the tolerance half a
-          rotation a second.
+          First, decide how close counts as arrived. That margin is the{" "}
+          <strong>tolerance</strong>. The flywheel is measured as a speed, so
+          its tolerance is a speed too. WPILib&apos;s{" "}
+          <code>AngularVelocity</code> type handles the units for you. We use
+          half a rotation a second.
         </Mech>
         <p>
           This may take some tuning. Too tight and it never comes true, because
@@ -90,9 +91,10 @@ export default function ConditionsAndLogging() {
           that the reading equals the target exactly: it almost never will.
         </p>
         <p>
-          Next, add three getters. One says where the <M k="noun" /> is. One
-          says where it is headed, which we read off the current request. The
-          last says whether it has arrived.
+          Next, add three <strong>getters</strong>, small methods that report a
+          value. One says where the <M k="noun" /> is. One says where it is
+          headed, read from the request it was last sent. The last says whether
+          it has arrived.
         </p>
         <Mech for="arm">
           <CodeBlock
@@ -180,12 +182,10 @@ public Robot() {
 }`}
         />
         <p>
-          <code>DataLogManager.start()</code> creates the log file and records
-          every NetworkTables value into it. On the robot it records console
-          output too. <code>DataLogManager.getLog()</code> hands back that same
-          file, and <code>DriverStation.startDataLog</code> writes the driver
-          station&apos;s values into it. Those are values that never appear in
-          NetworkTables: whether the robot is enabled, the robot mode, which
+          <code>DataLogManager.start()</code> creates the log file. It records
+          every value the robot shares over NetworkTables, the system the robot
+          uses to send values to your laptop. The second line adds what only the
+          driver station knows: whether the robot is enabled, its mode, which
           OpMode is running, and the joystick positions.
         </p>
       </LessonSection>
@@ -246,11 +246,11 @@ public class Flywheel implements Mechanism, TelemetryLoggable {
           />
         </Mech>
         <p>
-          A unit value logs in its SI unit, with the unit attached:{" "}
+          Each value is saved in its standard metric unit:{" "}
           <Mech for="arm">radians for an angle</Mech>
           <Mech for="flywheel">radians per second for a speed</Mech>, and volts
-          for the voltage. You do not convert it here. AdvantageScope can
-          convert it to <Mech for="arm">rotations or degrees</Mech>
+          for the voltage. You do not convert anything here. AdvantageScope can
+          show it in <Mech for="arm">rotations or degrees</Mech>
           <Mech for="flywheel">rotations per second or RPM</Mech> when you graph
           it.
         </p>
@@ -272,9 +272,9 @@ public void robotPeriodic() {
 }`}
         />
         <p>
-          <code>Telemetry.log</code> sees a <code>TelemetryLoggable</code>,
-          makes a table with the name you gave it, and hands that table to{" "}
-          <code>logTo</code>. Everything the <M k="noun" /> logs lands under{" "}
+          <code>Telemetry.log</code> gives the <M k="noun" /> a spot in the log
+          with the name you passed, and its <code>logTo</code> fills it in.
+          Everything the <M k="noun" /> logs lands under{" "}
           <code>
             Telemetry/
             <M k="name" />
@@ -415,7 +415,7 @@ public void robotPeriodic() {
             ],
             correctAnswer: 2,
             explanation:
-              "start() records NetworkTables values, and console output on the robot. The second call adds what NetworkTables never sees: the control word, the name of the OpMode that is running, and every joystick axis, button, and POV.",
+              "start() records NetworkTables values, and console output on the robot. The second call adds what only the driver station knows: whether the robot is enabled, which mode and OpMode it is in, and every joystick axis and button.",
           },
           {
             id: 7,

@@ -233,9 +233,9 @@ public class Flywheel implements Mechanism {
 
         <ul className="ml-5 list-disc space-y-2">
           <li>
-            <code>implements Mechanism</code> makes this a mechanism. Every
-            method on that interface already has a body, so there is nothing to
-            override, and <code>runRepeatedly(...)</code> is yours from here on.
+            <code>implements Mechanism</code> makes this class a mechanism. It
+            also gives the class ready-made methods such as{" "}
+            <code>runRepeatedly(...)</code>, so you do not write them yourself.
           </li>
           <li>
             <code>new CANBus(&quot;canivore&quot;)</code> names the bus these
@@ -351,9 +351,10 @@ public class Flywheel implements Mechanism {
             title="The CANcoder in the loop"
           >
             <p>
-              A TalonFX counts its own rotor turns from zero at every power-on.
-              The CANcoder is absolute, and <code>withFeedback</code> makes it
-              the motor&apos;s position source.
+              The motor&apos;s own sensor starts counting from zero every time
+              it powers on. The CANcoder remembers the real arm angle, so{" "}
+              <code>withFeedback</code> tells the motor to read its position
+              from the CANcoder.
             </p>
           </Box>
         </Mech>
@@ -454,88 +455,13 @@ public class Flywheel implements Mechanism {
 
       <LessonSection id="configs-and-requests" title="Configs and requests">
         <p>
-          In the code above we chose <code>VoltageOut</code>. Just like in Tuner
-          X, you can change the request as you go, and the common ones are in
-          the table below. <code>VoltageOut</code> is a simple test. By the end
-          of Workshop 1 you were using Motion Magic Voltage in Tuner X.{" "}
-          <code>MotionMagicVoltage</code> drops in just as easily in{" "}
+          A <strong>request</strong> is the instruction you send the motor. The
+          code above uses <code>VoltageOut</code>, which pushes a fixed voltage.
+          It is the simplest request and a good first test. Workshop 1 ended on
+          Motion Magic Voltage in Tuner X, and its Java class,{" "}
+          <code>MotionMagicVoltage</code>, replaces <code>VoltageOut</code> in{" "}
           <strong>Motion Magic in Code</strong>.
         </p>
-
-        <div className="measure-wide overflow-x-auto">
-          <table className="w-full min-w-[620px] border-collapse text-note">
-            <thead>
-              <tr style={{ borderBottom: "1px solid var(--rule)" }}>
-                <th className="px-3 py-2 text-left">Aims at</th>
-                <th className="px-3 py-2 text-left">Duty cycle</th>
-                <th className="px-3 py-2 text-left">Volts</th>
-                <th className="px-3 py-2 text-left">Amps</th>
-              </tr>
-            </thead>
-            <tbody style={{ color: "var(--tx2)" }}>
-              <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
-                <td className="px-3 py-2">Nothing</td>
-                <td className="px-3 py-2">
-                  <code>DutyCycleOut</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>VoltageOut</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>TorqueCurrentFOC</code>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
-                <td className="px-3 py-2">A position</td>
-                <td className="px-3 py-2">
-                  <code>PositionDutyCycle</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>PositionVoltage</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>PositionTorqueCurrentFOC</code>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
-                <td className="px-3 py-2">A velocity</td>
-                <td className="px-3 py-2">
-                  <code>VelocityDutyCycle</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>VelocityVoltage</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>VelocityTorqueCurrentFOC</code>
-                </td>
-              </tr>
-              <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
-                <td className="px-3 py-2">A position, profiled</td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicDutyCycle</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicVoltage</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicTorqueCurrentFOC</code>
-                </td>
-              </tr>
-              <tr>
-                <td className="px-3 py-2">A velocity, profiled</td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicVelocityDutyCycle</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicVelocityVoltage</code>
-                </td>
-                <td className="px-3 py-2">
-                  <code>MotionMagicVelocityTorqueCurrentFOC</code>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
 
         <p>
           A request stays latched. The motor keeps applying the last one it
@@ -665,7 +591,7 @@ public class Robot extends OpModeRobot {
             ],
             correctAnswer: 2,
             explanation:
-              "Mechanism.java declares `public interface Mechanism`, and every lesson branch writes `implements Mechanism`. It is not an empty marker either: every one of its methods carries a default body, so runRepeatedly(...), run(...), idle() and setDefaultCommand(...) all arrive with that one line.",
+              "Mechanism.java declares `public interface Mechanism`, and every lesson branch writes `implements Mechanism`. It is not an empty marker either: every one of its methods already has code in it, so runRepeatedly(...) and run(...) arrive with that one line.",
           },
           {
             id: 2,

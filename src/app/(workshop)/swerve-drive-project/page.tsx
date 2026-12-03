@@ -277,9 +277,11 @@ export default function SwerveDriveProject() {
           <Link href="/running-program#latched" className={linkStyle}>
             A canceled command leaves its last request in the motors
           </Link>
-          , so a drivetrain would keep rolling. The <code>Robot</code>{" "}
-          constructor makes the joystick drive the drivetrain&apos;s default
-          command, in every mode.
+          , so a drivetrain would keep rolling. A{" "}
+          <strong>default command</strong> fixes that. It is the command the
+          scheduler runs whenever nothing else is using the mechanism. The{" "}
+          <code>Robot</code> constructor makes joystick driving the
+          drivetrain&apos;s default command, in every mode.
         </p>
         <CodeBlock
           language="java"
@@ -322,8 +324,8 @@ export default function SwerveDriveProject() {
         />
         <p>
           <code>applyRequest(...)</code> is built on <code>runRepeatedly</code>,
-          so it re-reads the sticks and sends a fresh request every loop. Let go
-          and the command is still running, asking for zero.
+          so it reads the sticks and sends a fresh request every loop. Let go
+          and the command is still running, asking for zero speed.
         </p>
         <p>
           <code>TeleopOpMode</code> keeps only its buttons. The left bumper runs{" "}

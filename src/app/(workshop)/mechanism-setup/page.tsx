@@ -4,7 +4,6 @@ import Box from "@/components/Box";
 import ImageBlock from "@/components/ImageBlock";
 import Quiz from "@/components/Quiz";
 import DocumentationButton from "@/components/DocumentationButton";
-import { MarginNote, ProseBlock, Split } from "@/components/lesson/Prose";
 import { BookOpen } from "lucide-react";
 import VideoEmbed from "@/components/VideoEmbed";
 import MechanismSelector from "@/components/lesson/MechanismSelector";
@@ -49,20 +48,22 @@ export default function MechanismSetup() {
       time="14 minutes"
     >
       <p>
-        Every device needs its own CAN ID and the correct configuration, so the
-        software matches the hardware. You prove it by applying a volt or two
-        and checking that the mechanism moves the correct direction. Get this
-        wrong and tuning in the next lessons is impossible.
+        A <strong>CAN ID</strong> is the number that tells one device on the CAN
+        bus from another, like a house number on a street. Every device needs
+        its own ID and the correct settings, so the code and the hardware agree.
+        You prove it by applying a volt or two and checking that the mechanism
+        turns the right way. Get this wrong and the tuning in the next lessons
+        cannot work.
       </p>
 
       <MechanismSelector />
 
       <LessonSection id="assign-can-ids" title="Assign every CAN ID">
         <p>
-          Factory Default resets inversion and every other setting, but it does
-          not reset the CAN ID. If two devices flash together on a blink, they
-          share an ID. Change one to any unused ID, give the other its number
-          from the table, then come back to the first.
+          Factory Default puts every setting back the way it shipped, except the
+          CAN ID. If two devices flash together when you press Blink, they share
+          an ID. Change one to any unused number, give the other its number from
+          the table, then come back to the first.
         </p>
 
         <div className="overflow-x-auto">
@@ -275,13 +276,7 @@ export default function MechanismSetup() {
           />
           <p>
             Leave <code>Sensor To Mechanism Ratio</code> at 1. The CANcoder sits
-            on the output shaft, so it already reads the arm. With a Pro license
-            you could pick <code>FusedCANcoder</code> or{" "}
-            <code>SyncCANcoder</code> instead, and then{" "}
-            <code>Rotor To Sensor Ratio</code> must be the gear reduction. If
-            you ever change a ratio, do it before you tune, because it changes
-            what every gain means. It is saved on the device, so Generate Code
-            includes it.
+            on the output shaft, so it already reads the arm&apos;s real angle.
           </p>
         </LessonSection>
       </Mech>
@@ -293,25 +288,12 @@ export default function MechanismSetup() {
           of travel.
         </p>
         <Mech for="flywheel" as="div">
-          <Split>
-            <ProseBlock>
-              <p>
-                A flywheel has no sensor to agree with, so nothing on the bench
-                decides which way positive goes. You decide, and then the motor
-                has to match. The rule on this robot is that positive runs a
-                game piece the way it is meant to travel, so on the shooter
-                positive shoots. Seen from the motor side, that is clockwise.
-                The motor is the only thing allowed to change from here.
-              </p>
-            </ProseBlock>
-            <MarginNote label="Either way works">
-              The wheel does not care which way you call positive, and the code
-              would be just as correct with the sign flipped. What costs you is
-              having no rule, because then every mechanism that touches a game
-              piece has its own sign to remember. An arm gets no such choice:
-              counterclockwise is positive.
-            </MarginNote>
-          </Split>
+          <p>
+            A flywheel has no sensor to agree with, so you pick which way is
+            positive. The rule on this robot is that positive moves a game piece
+            the way it is meant to go, so on the shooter, positive shoots. Seen
+            from the motor side, that is clockwise.
+          </p>
         </Mech>
 
         <Box variant="alert-warning" title="Before you enable anything">
@@ -389,13 +371,8 @@ export default function MechanismSetup() {
           </Mech>
         </p>
         <Mech for="flywheel" as="p">
-          The flywheel reads the motor&apos;s own sensor, so its positions and
-          speeds are motor rotations. Setting{" "}
-          <code>Sensor To Mechanism Ratio</code> in the Feedback configs to the
-          gear reduction would make them, and the gains, read at the wheel. This
-          course leaves it at 1 to keep things simple. If you do set it, set it
-          before you tune, because it changes what every gain means. It is saved
-          on the device, so Generate Code includes it.
+          The flywheel reads the motor&apos;s own sensor, so its speeds are in
+          motor rotations, not wheel rotations.
         </Mech>
 
         <VideoEmbed id="cDWF3bj1Juk" title="Motor test" />

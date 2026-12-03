@@ -151,8 +151,8 @@ export default function MotionMagicCode() {
       <LessonSection id="the-opmode" title="Update the bindings">
         <Mech for="arm" as="div" className="flex flex-col gap-pad">
           <p>
-            With closed-loop control, we often want the motor to keep holding
-            its position. In <code>MyTeleop.java</code>, switch{" "}
+            A position request keeps working after the button comes up, so the
+            arm holds where it is. In <code>MyTeleop.java</code>, switch{" "}
             <code>runFast</code> to <code>vertical</code> and delete the{" "}
             <code>whileFalse(robot.arm.stop())</code>.
           </p>
@@ -203,13 +203,13 @@ export default function MotionMagicCode() {
           </ul>
         </Box>
         <p>
-          A <M k="noun" /> that does not move at all may still have{" "}
-          <code>0.0</code> values in its config, so repeat the paste from{" "}
+          If the <M k="noun" /> does not move at all, its config may still have{" "}
+          <code>0.0</code> values, so repeat the paste from{" "}
           <a href="/mechanisms#configure-once" className="underline">
             Mechanisms
           </a>
-          . One that overshoots and hunts is a tuning problem. Fix it in Tuner X
-          with{" "}
+          . If it overshoots and swings back and forth, that is a tuning
+          problem. Fix it in Tuner X with{" "}
           <a href="/pid-control" className="underline">
             PID Tuning in Tuner X
           </a>
