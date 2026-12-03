@@ -315,7 +315,9 @@ export default function AlignToTag() {
         <p>
           If the heading shrinks as the robot turns left, Limelight is reporting
           the angles in a different order. Stop and fix that before the robot
-          drives.
+          drives. Near 180 degrees the number jumps from 179 to -179 as it turns
+          left. That jump is fine; only a steady shrink means the order is
+          wrong.
         </p>
       </LessonSection>
 
