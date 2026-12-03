@@ -158,20 +158,22 @@ to Point call with a tag-frame pose supplier, anchored to odometry between
 frames. `7-InlineCommands` stays deleted. Don't bring back a camera-space
 control loop.
 
-**December 2026, owner's design: simple, calibrated per tag, no flip.** The
-tag-frame version (a `Sighting` record, `samplePoseAt`, a `CoordinateSystem`
-conversion of target space) was too much for a beginner. A field-layout
-version (tag pose from `Field.getTagPose` plus an offset, through
-`driveToPoint`) was built and dropped the same day, because it trusts the
-drawing. The owner's design: on calibration day, park the robot at each
-scoring or pickup spot and record it, one tag at a time, on both alliances.
-`Vision` loops over each frame's fiducials and keeps each tag's own robot
-pose; `poseFromTag(id)` is the tag's answer, else its last answer plus wheel
-motion, else the drivetrain pose. `alignToTag(vision, tagId, spot)` drives
-on that with no alliance flip, because each red tag has its own recorded
-spot. No tag-ID filter on the Limelight: the for loop picks the tag. No enum
-or record for the tag/spot pairs: each binding passes both. Don't bring back
-the tag frame or a flip on this command.
+**December 2026, owner's design: one tag is the source of truth, calibrated
+per tag, no flip.** The tag-frame version (a `Sighting` record,
+`samplePoseAt`, a `CoordinateSystem` conversion of target space) was too
+much for a beginner. Two versions were built and dropped the same day: tag
+pose from `Field.getTagPose` plus an offset (trusts the drawing), and a
+per-tag map of sightings plus wheel motion (too much state). The owner's
+design: on calibration day, park the robot at each scoring or pickup spot
+and record what that one tag says, per tag, both alliances. `alignToTag` is
+a coroutine that waits for the tag, sets goal = odometry pose plus
+`spot.minus(tagSays)`, drives there with `driveToPoint` and no flip, and
+looks again. No maps, no wheel pose, no field shift (the goal is relative).
+No Limelight ID filter: a for loop picks the tag. No enum or record for the
+tag/spot pairs: each binding passes both. Per-tag MegaTag1, not MT2, so a
+calibration-day gyro and a match gyro cannot disagree. Ambiguity gate at
+0.7, owner's call that one condition is worth it. Don't bring back the tag
+frame or a flip on this command.
 
 **There is no `/advanced-drive-to-point`.** Profiled Drive to Point was
 retired in November 2026 when Drive to Point moved onto BLine, which already
