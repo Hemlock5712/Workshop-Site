@@ -12,68 +12,40 @@ const linkStyle =
   "text-[var(--accent)] underline hover:no-underline font-medium";
 
 /**
- * Added November 2026, on the owner's call, and written against Workshop-Code
- * `swerve-align-to-tag`, whose parent is `swerve-vision`.
+ * Written against Workshop-Code `swerve-align-to-tag`, one commit on
+ * `swerve-vision`.
  *
- * This is not the retired `/drive-to-tag-inline`. That page drove a loop of
- * its own straight off camera-space numbers, with no plan for losing the tag.
- * This one is the Drive to Point call with a different pose supplier. The spot
- * is recorded off telemetry with the robot parked by hand, never measured, so
- * camera-mount and tag-mount error cancel.
+ * December 2026, owner's design, replacing the November tag-frame version
+ * (`Sighting` record, `samplePoseAt`, `CoordinateSystem` conversion of target
+ * space). Owner's goals, in order: simple for a beginner; a spot recorded at
+ * each tag on calibration day so a tag mounted off its drawing still works;
+ * a separate recording per tag on both alliances, so no alliance flip.
  *
- * API read off the alpha-7 jar: `FiducialTarget.getRobotPose_TargetSpace()`
- * copies the raw array into a `Pose3d` with no axis change, so `toTagFrame`
- * does the conversion.
+ * `Vision.rememberEachTag` loops over `frame.fiducialTargets` and keeps, per
+ * tag ID, `FiducialTarget.getRobotPose_FieldSpace()` shifted by half the field
+ * (Limelight field space is center origin; read off the alpha-7 jar, the
+ * getter copies the raw array with no axis change) and the drivetrain's
+ * `getPose()` at that moment. `poseFromTag(id)` is that answer plus the wheel
+ * motion since, or `getPose()` if the tag was never seen. That is the owner's
+ * "the tag when you see it, else the last value, else the global pose".
  *
- * NOT verified: the Limelight target-space signs inside `toTagFrame`. The sim
- * check builds its sighting in the tag's frame directly, so it cannot catch a
- * wrong sign. Limelight's coordinate-systems page says target-space Z points
- * OUT of the target, where this code assumes into the wall; the page's first
- * check is that test, on a real camera, and it has to pass before the robot is
- * allowed to drive.
- *
- * Owner's review, November 2026 (Recording 13), and his two follow-ups the
- * same day: simplified, but a lost tag must not brake the robot. `Vision`
- * keeps the newest `Sighting` of each tag: where the tag put the robot, and
- * where the wheels said the robot was when the picture was taken
- * (`samplePoseAt` on the frame's timestamp). `robotInTag` is that sighting
- * plus how far the wheels have moved since, which is the same math as
- * re-computing the target in the drivetrain's frame on every sighting and
- * driving to the last one. There is no time limit on a sighting, so a tag
- * seen long ago still answers. The pose supplier falls back to the spot itself
- * only when the tag was never seen. Sim, same month, with sightings written
- * straight into `Vision` at 10 Hz: tag at field (5, 3) facing -X, spot
- * (1, 0, 180) reached at (3.99, 2.99, 0) with a 0.4 s blackout mid-drive and
- * again with sightings cut off for good 1.5 s in, the speed never dipping; no
- * motion when the tag was never seen. That harness skips `samplePoseAt`, so
- * the real camera path is compiled and not yet run. The spot is still read off
- * `Vision/RobotInTag<id>` rather than the Limelight web page: the web page
- * shows Limelight's own axes, and the logged value is the exact number the
- * path drives on.
- *
- * Known limit, raised in review of PR 151: `getPose()` is the fused pose, so a
- * vision correction applied after a sighting reads as wheel motion until the
- * next sighting replaces it. While the tag is in view that is at most one
- * frame's correction. Anchoring the tag in the field frame, as the first
- * version did, is the same subtraction and has the same limit. Phoenix does not
- * expose wheel-only odometry, so this stands.
- *
- * November 2026, the fold: `DriveMechanism` is gone from the swerve chain and
- * `CommandSwerveDrivetrain` is the mechanism, so `alignToTag` sits in that
- * file and calls `getRobotVelocity()` and `driveRobotRelative(...)` on itself.
- * The one-line `samplePoseAt` wrapper left the page with the class it lived
- * in: `Vision` now calls the Phoenix drivetrain's own `samplePoseAt`. `Vision`
- * and the drivetrain both moved to `first.robot.mechanisms`. `toTagFrame` did
- * not change and the sign check still gates driving.
+ * The recorded spot and the drive both read the same per-tag pose, so a
+ * mounting error, and even a wrong field-origin shift, cancels. Only the
+ * never-seen fallback depends on the shift, which the page's first check
+ * compares against `Drivetrain/Pose`. Known limits: `getPose()` is the fused
+ * pose, so a multi-tag correction between pictures of the tag reads as wheel
+ * motion, and the wheel pose is taken at processing time rather than with
+ * `samplePoseAt`, which costs a few centimeters at speed. Accepted for
+ * simplicity. Built and run through `RobotSimTest`; not run on a camera.
  */
 export default function AlignToTag() {
   return (
     <PageTemplate
       title="Align to Tag"
-      lede="Hold a button and the robot lines up on a spot measured from one AprilTag."
+      lede="Hold a button and the robot drives to a spot you recorded at one AprilTag."
       needs={[
         <>
-          <strong>Drive to Point</strong>. This lesson is the same call with a
+          <strong>Drive to Point</strong>. This lesson is the same path with a
           different pose.
         </>,
         <>
@@ -81,165 +53,104 @@ export default function AlignToTag() {
           in the simulator.
         </>,
         <>
-          An AprilTag on a wall at scoring height, and room to drive two meters
-          out from it.
+          A printed tag 26 on a wall, and room to drive two meters out from it.
         </>,
       ]}
       branch="swerve-align-to-tag"
       time="12 minutes"
     >
       <p>
-        In the last lesson, we added vision to correct our position on the
-        field. This makes our field pose more accurate and lets us drive to a
-        spot on the field. However, there are issues with this.
+        Drive to Point drives on the field pose. That pose mixes every tag the
+        camera sees with the wheels. It is good, but tags on a real field are
+        often mounted a little off. The red side is never off in the same way as
+        the blue side.
       </p>
-      <ul className="ml-5 list-disc space-y-2">
-        <li>The AprilTags can be slightly bent, or mounted a little off.</li>
-        <li>The field is never built exactly to the drawing.</li>
-        <li>
-          The camera position and angle you entered in the Limelight are not
-          quite right. An angle that is 1° off moves the answer about 5 cm when
-          the tag is 3 m away.
-        </li>
-      </ul>
       <p>
-        So to line up on something next to a tag, we skip the field pose and
-        measure straight from that one tag.
+        So we do two things. On calibration day, we park the robot where it
+        scores and record the spot, one tag at a time. Then, to drive back, we
+        listen to that one tag only. If the tag is 3 cm off, it is 3 cm off on
+        both days, and the robot still ends up on the spot.
       </p>
 
-      <LessonSection id="the-tags-frame" title="The tag's frame">
+      <LessonSection id="ask-one-tag" title="Ask one tag">
         <p>
-          A pose measured from a tag uses the tag&apos;s own axes. X points
-          straight out of its face and Y to the tag&apos;s left. The heading is
-          180° when the robot squarely faces the tag. A spot 1 m out, centered,
-          facing the tag is <code>new Pose2d(1.0, 0.0, Rotation2d.PI)</code>.
-        </p>
-
-        <p>
-          The Limelight reports the same thing in its own axes, called target
-          space. Add <code>toTagFrame</code> at the bottom of{" "}
-          <code>Vision</code> to turn one into the other.
-        </p>
-
-        <CodeBlock
-          language="java"
-          filename="src/main/java/first/robot/mechanisms/Vision.java"
-          code={`public class Vision {
-  // ... everything up to the end of addFrame, unchanged
-
-  private static Pose2d toTagFrame(Pose3d robotInTargetSpace) {
-    return new Pose2d(
-        -robotInTargetSpace.getZ(),
-        robotInTargetSpace.getX(),
-        // Turning about the downward Y axis is turning clockwise seen from above.
-        Rotation2d.PI.minus(new Rotation2d(robotInTargetSpace.getRotation().getY())));
-  }
-}`}
-        />
-
-        <Box
-          variant="alert-danger"
-          tag="DANGER · SIGNS"
-          title="Test this first"
-        >
-          <p>
-            A wrong sign here sends the robot the wrong way at full speed. Run
-            the first check below with the robot disabled before anything
-            drives.
-          </p>
-        </Box>
-      </LessonSection>
-
-      <LessonSection id="remember-the-tag" title="Remember each tag">
-        <p>
-          The camera will lose the tag now and then, and we do not want the
-          robot to slam on the brakes when it does. So for each sighting,{" "}
-          <code>Vision</code> saves where the tag put the robot and where the
-          wheels said the robot was when the picture was taken. From then on the
-          wheels fill in, and the robot keeps driving to the last place it saw
-          the tag. Add a record, a map, one call in <code>addFrame</code>, and
-          two methods.
+          Each picture from the Limelight lists every tag it saw. For each one,
+          it also says where the robot is, using that tag alone. A for loop in{" "}
+          <code>Vision</code> saves that answer for every tag, along with where
+          the wheels said the robot was at the same moment.
         </p>
 
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
           highlightLines={[
-            4, 5, 6, 8, 9, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
-            31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
+            4, 5, 6, 7, 9, 10, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+            30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42,
           ]}
           code={`public class Vision {
   // ... drivetrain and cameras, unchanged
 
-  // One look at a tag: where the tag put the robot, and where the wheels said the robot was when
-  // the picture was taken.
-  private record Sighting(Pose2d robotInTag, Pose2d drivePose) {}
+  // For Align to Tag, by tag ID: where that one tag last said the robot was, and where the wheels
+  // said the robot was at the same moment.
+  private final Map<Integer, Pose2d> poseFromTag = new HashMap<>();
+  private final Map<Integer, Pose2d> wheelPoseAtTag = new HashMap<>();
 
-  // The newest sighting of each tag, by tag ID.
-  private final Map<Integer, Sighting> sightings = new HashMap<>();
+  // This season's field, for its size.
+  private static final Field FIELD = Field.loadField(Fields.DEFAULT_FIELD);
 
   private void addFrame(Limelight camera, LimelightResults frame) {
-    // MegaTag1 solves position and heading from the tags alone. It needs two tags to do it well.
     PoseEstimate estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT1_WPIBLUE);
-    // Before the trust checks below, so a tag is remembered even when its frame is rejected.
-    rememberTags(frame, estimate.timestampSeconds);
+    // Before the trust checks below, so Align to Tag hears from every tag the camera sees.
+    rememberEachTag(frame);
 
     // ... the rest of addFrame, unchanged
   }
 
-  private void rememberTags(LimelightResults frame, double timestampSeconds) {
-    // Where the wheels said the robot was when the picture was taken.
-    Optional<Pose2d> poseThen = drivetrain.samplePoseAt(timestampSeconds);
-    if (poseThen.isEmpty()) {
-      return;
-    }
+  private void rememberEachTag(LimelightResults frame) {
     for (FiducialTarget tag : frame.fiducialTargets) {
-      Pose2d pose = toTagFrame(tag.getRobotPose_TargetSpace());
-      sightings.put(tag.fiducialId, new Sighting(pose, poseThen.get()));
-      Telemetry.getTable("Vision").log("RobotInTag" + tag.fiducialId, pose);
+      // Limelight measures from the center of the field. WPILib measures from the blue corner.
+      Pose2d fromCenter = tag.getRobotPose_FieldSpace().toPose2d();
+      Pose2d pose =
+          new Pose2d(
+              fromCenter.getX() + FIELD.getFieldLength() / 2,
+              fromCenter.getY() + FIELD.getFieldWidth() / 2,
+              fromCenter.getRotation());
+      poseFromTag.put(tag.fiducialId, pose);
+      wheelPoseAtTag.put(tag.fiducialId, drivetrain.getPose());
+      Telemetry.getTable("Vision").log("PoseFromTag" + tag.fiducialId, pose);
     }
   }
 
-  public Optional<Pose2d> robotInTag(int tagId) {
-    Sighting seen = sightings.get(tagId);
-    if (seen == null) {
-      return Optional.empty();
+  public Pose2d poseFromTag(int tagId) {
+    Pose2d lastSeen = poseFromTag.get(tagId);
+    if (lastSeen == null) {
+      return drivetrain.getPose();
     }
-    // How far the wheels say the robot has moved since that picture.
-    Transform2d movedSince = drivetrain.getPose().minus(seen.drivePose());
-    return Optional.of(seen.robotInTag().plus(movedSince));
+    Transform2d movedSince = drivetrain.getPose().minus(wheelPoseAtTag.get(tagId));
+    return lastSeen.plus(movedSince);
   }
-
-  // ... toTagFrame, from above
 }`}
         />
 
         <p>
-          <code>rememberTags</code> runs on every frame.{" "}
-          <code>samplePoseAt</code> looks up where the wheels said the robot was
-          when the picture was taken. That goes into a <code>Sighting</code>{" "}
-          beside what the tag said. It also logs the pose, which you will read
-          in a later step.
-        </p>
-        <p>
-          <code>robotInTag</code> answers where the robot is now, measured from
-          one tag. It takes the newest sighting and adds how far the wheels have
-          moved since. Each new picture replaces the last one, so the answer
-          gets better as the robot gets closer. It is empty until a camera has
-          seen that tag.
+          <code>poseFromTag</code> answers in three steps. If the camera sees
+          the tag, the answer is what the tag says. If the camera lost it, the
+          answer is the last thing the tag said, plus how far the wheels have
+          moved since. If the camera never saw it, the answer is the normal
+          field pose.
         </p>
       </LessonSection>
 
-      <LessonSection
-        id="drive-in-the-tags-frame"
-        title="Drive in the tag's frame"
-      >
+      <LessonSection id="drive-on-the-tag" title="Drive on the tag">
         <p>
           Add <code>alignToTag</code> to <code>CommandSwerveDrivetrain</code>,
-          under <code>driveToPoint</code>. It is the same one-waypoint path as
-          Drive to Point, on a builder whose pose comes from{" "}
-          <code>vision.robotInTag(tagId)</code>, so BLine drives in the
-          tag&apos;s frame.
+          under <code>driveToPoint</code>. It is the same one-waypoint path, but
+          BLine reads the robot&apos;s pose from <code>poseFromTag</code>{" "}
+          instead of from odometry. The gains are the ones from{" "}
+          <Link href="/bline#builder" className={linkStyle}>
+            BLine Paths
+          </Link>
+          .
         </p>
 
         <CodeBlock
@@ -251,128 +162,121 @@ export default function AlignToTag() {
           code={`public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Mechanism {
   // ... everything up to driveToPoint, unchanged
 
-  public FollowPath alignToTag(Vision vision, int tagId, Pose2d spotInTag) {
+  public FollowPath alignToTag(Vision vision, int tagId, Pose2d spot) {
     return new FollowPath.Builder(
             DriveType.SWERVE,
             this,
-            () -> vision.robotInTag(tagId).orElse(spotInTag), // where the robot is, from the tag
-            pose -> {}, // a pose measured from a tag is not a field pose, so never reset to it
+            () -> vision.poseFromTag(tagId), // where this one tag says the robot is
+            pose -> {}, // never reset the drivetrain's pose to one tag's answer
             () -> getRobotVelocity(),
             velocities -> driveRobotRelative(velocities),
             new PIDController(2.0, 0.0, 0.0),
             new PIDController(3.0, 0.0, 0.0),
             new PIDController(0.2, 0.0, 0.0))
-        // The tag's frame has no alliance side, so there is nothing to turn around.
+        // The spot was recorded at this exact tag, so it is already right on either alliance.
         .withShouldFlip(() -> false)
-        .build(new Path(new Path.Waypoint(spotInTag)));
+        .build(new Path(new Path.Waypoint(spot)));
   }
 
   // ... the rest, unchanged
 }`}
         />
 
-        <p>
-          If the camera loses the tag on the way in, the robot finishes the
-          drive on its wheels. It works from the last place it saw the tag. If
-          no camera has seen the tag at all, <code>orElse(spotInTag)</code>{" "}
-          reports that the robot is already on the spot. The path finishes at
-          once and nothing moves. The gains are the ones from{" "}
-          <Link href="/bline#builder" className={linkStyle}>
-            BLine Paths
-          </Link>
-          .
-        </p>
+        <Box variant="alert-info" title="No alliance flip">
+          <p>
+            Paths and Drive to Point are drawn for blue and turned around on
+            red. Align to Tag is not. Every spot is recorded at its own tag, so
+            a red tag gets its own red spot.
+          </p>
+        </Box>
+      </LessonSection>
 
+      <LessonSection id="record-your-spots" title="Record your spots">
         <p>
-          Then bind it in <code>TeleopOpMode</code>, under the Drive to Point
-          buttons.
+          Do this on calibration day, for every tag you will line up on, on both
+          alliances.
         </p>
+        <ol className="ml-5 list-decimal space-y-3">
+          <li>
+            Disable the robot. Push it by hand to exactly where it should score
+            or pick up, with the camera on the tag.
+          </li>
+          <li>
+            Read <code>Vision/PoseFromTag26</code> in AdvantageScope or Elastic:
+            X, Y and the heading in degrees.
+          </li>
+          <li>
+            Type them into a binding in <code>TeleopOpMode</code>. Use{" "}
+            <code>Rotation2d.fromDegrees(...)</code> for the heading.
+          </li>
+        </ol>
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/opmode/TeleopOpMode.java"
-          highlightLines={[6, 7, 8, 9, 10, 11]}
+          highlightLines={[6, 7, 8, 9, 10, 11, 12, 13]}
           code={`  public TeleopOpMode(Robot robot) {
     // ... everything up to the Drive to Point bindings, unchanged
     robot.driver.a().whileTrue(robot.drivetrain.driveToPoint(Pose2d.ZERO));
     robot.driver.b().whileTrue(robot.drivetrain.driveToPoint(new Pose2d(3, 2, Rotation2d.PI)));
 
-    // Hold X to line up 1 m straight out from tag 7, facing it. The camera has to see the tag.
+    // Hold X to drive to the spot recorded at tag 26 on the blue hub. Record your own spots on
+    // calibration day, one per tag, on both alliances.
     robot
         .driver
         .x()
         .whileTrue(
-            robot.drivetrain.alignToTag(robot.vision, 7, new Pose2d(1.0, 0.0, Rotation2d.PI)));
+            robot.drivetrain.alignToTag(robot.vision, 26, new Pose2d(3.0, 4.0, Rotation2d.ZERO)));
   }`}
         />
-      </LessonSection>
-
-      <LessonSection id="record-your-spot" title="Record your spot">
         <p>
-          Do not measure the spot with a tape. Record it with the camera that
-          will drive to it, so the camera&apos;s mounting error cancels out.
-        </p>
-
-        <ol className="ml-5 list-decimal space-y-3">
-          <li>
-            Disable the robot and push it by hand to exactly where it should
-            score, with the camera on the tag.
-          </li>
-          <li>
-            Read <code>Vision/RobotInTag7</code> in AdvantageScope or Elastic:
-            X, Y and the heading in degrees.
-          </li>
-          <li>
-            Type them into the binding, converting the heading with{" "}
-            <code>Rotation2d.fromDegrees(...)</code>, and deploy.
-          </li>
-        </ol>
-
-        <p>
-          Record it again on the competition field at the event, before the
-          first match. Field crews mount tags by hand, so no two fields match to
-          the centimeter.
+          The numbers in the example are a starting point, about 1 m out from
+          tag 26. Replace them with yours. Record again at each event before the
+          first match, because every field is built a little differently.
         </p>
       </LessonSection>
 
       <LessonSection id="check-your-work" title="Check your work">
         <ol className="ml-5 list-decimal space-y-3">
           <li>
-            Disabled, push the robot square to tag 7, about 1.5 m out, and read{" "}
-            <code>Vision/RobotInTag7</code>. Push it toward its own right, then
-            turn it a little to the left.
+            Tape a printed tag 26 to a wall at the height the field drawing
+            gives. Point the robot straight at it and turn the robot on.
           </li>
           <li>
-            Park the robot 2 to 3 m from the tag at an angle. Enable Teleop and
-            hold <strong>X</strong>.
+            Push the robot about 1.5 m out, square to the tag. Compare{" "}
+            <code>Vision/PoseFromTag26</code> with <code>Drivetrain/Pose</code>.
           </li>
           <li>
-            Back the robot up, hold <strong>X</strong> again, and cover the
-            camera partway in.
+            Record your spot as above and deploy. Park 2 to 3 m away at an
+            angle, enable Teleop and hold <strong>X</strong>.
+          </li>
+          <li>
+            Back up, hold <strong>X</strong> again, and cover the camera halfway
+            in.
           </li>
         </ol>
 
         <Box variant="alert-success" title="You should see">
           <ul className="ml-5 list-disc space-y-2">
             <li>
-              About (1.5, 0, 180°) square on. Y growing as the robot moves to
-              its right, and the heading wrapping from 180° to about −175° as it
-              turns left.
+              The two poses within a few centimeters of each other, near X =
+              2.5, Y = 4.0, heading 0°.
             </li>
             <li>
-              The robot drive to 1 m out and turn to face the tag, then stop on
-              its own.
+              The robot drive to the spot you pushed it to, and stop on its own.
             </li>
             <li>
-              The robot finish the drive with the camera covered, and stop close
-              to the same spot.
+              The robot finish the drive with the camera covered, close to the
+              same spot.
             </li>
           </ul>
         </Box>
 
         <p>
-          If Y shrinks as the robot moves to its right, or the heading grows as
-          it turns right, a sign in <code>toTagFrame</code> is flipped. Fix it
-          there and run the first check again before anything drives.
+          If <code>PoseFromTag26</code> is about half a field away from{" "}
+          <code>Drivetrain/Pose</code>, the shift in{" "}
+          <code>rememberEachTag</code> is wrong. Recorded spots still work, but
+          a tag the camera never saw sends the robot the wrong way. Fix it
+          before you go on.
         </p>
       </LessonSection>
 
@@ -381,71 +285,56 @@ export default function AlignToTag() {
           {
             id: 1,
             question:
-              "The field pose is 20 cm wrong when the driver holds X. Where does the robot stop?",
+              "Tag 26 is mounted 3 cm left of where the field drawing puts it. Where does the robot stop?",
             options: [
-              "20 cm from the spot, the same as Drive to Point",
-              "On the spot. The path drives on the pose measured from the tag and never reads the field pose",
-              "Nowhere. The command ends because the pose is untrusted",
-              "On the spot, but only if the error is in X and not Y",
+              "3 cm left of the spot",
+              "3 cm right of the spot",
+              "On the spot you recorded",
+              "Nowhere. The command ends because the tag is off",
             ],
-            correctAnswer: 1,
+            correctAnswer: 2,
             explanation:
-              "alignToTag builds its path on vision.robotInTag, which comes straight from the camera's view of that one tag. The field pose is not part of it.",
+              "The spot was recorded with the same tag, so it already includes the 3 cm. Recording and driving are off in the same way, and the error cancels.",
           },
           {
             id: 2,
             question:
               "The camera loses the tag 40 cm from the spot and does not get it back. What happens?",
             options: [
-              "The robot stops where it is and waits for the tag to come back",
-              "The robot keeps driving at its last speed until the button is released",
+              "The robot finishes on its wheels, from the last thing the tag said",
+              "The robot stops where it is and waits for the tag",
               "The robot drives on toward the field origin",
-              "The robot finishes the drive on its wheels, measured from the last place it saw the tag",
-            ],
-            correctAnswer: 3,
-            explanation:
-              "robotInTag is the newest sighting plus how far the wheels have moved since. With no new picture, it keeps answering from the last one.",
-          },
-          {
-            id: 3,
-            question: "How should a team get the numbers for spotInTag?",
-            options: [
-              "Measure from the tag with a tape and convert to meters",
-              "Copy them from the field drawing's tag layout",
-              "Park the robot by hand where it should score and read Vision/RobotInTag on that field",
-              "Drive to the spot with Drive to Point and read Drivetrain/Pose",
-            ],
-            correctAnswer: 2,
-            explanation:
-              "Recording with the same camera cancels its mounting error. Recording on the event's field takes that field's tag mounting with it.",
-          },
-          {
-            id: 4,
-            question:
-              "Why does rememberTags run before the trust checks in addFrame?",
-            options: [
-              "The trust checks decide whether a frame corrects the field pose. Alignment needs every sighting of its tag, including one from a frame the checks reject",
-              "The checks need the saved tags to decide",
-              "It runs faster before the checks",
-              "The checks change the frame's timestamp",
+              "The command ends with an error",
             ],
             correctAnswer: 0,
             explanation:
-              "The checks protect the field pose from a shaky solve. Alignment never touches the field pose, so rememberTags saves the sighting first, whether or not the frame goes on to pass.",
+              "poseFromTag is the last answer from that tag plus how far the wheels have moved since. With no new picture, it keeps going from the last one.",
           },
           {
-            id: 5,
-            question:
-              "In the first check, Y shrinks as the robot is pushed toward its own right. What does that mean?",
+            id: 3,
+            question: "Why does alignToTag turn the alliance flip off?",
             options: [
-              "The camera is mounted upside down, so flip it in the web interface",
-              "Nothing. Y depends on which side of the tag the robot started",
-              "The spot was recorded on a different field",
-              "A sign in toTagFrame is flipped, and the robot must not drive until it is fixed",
+              "BLine cannot flip a path built in code",
+              "The flip only works on paths drawn in the editor",
+              "The red tags are always mounted better than the blue tags",
+              "Each spot is recorded at its own tag, so a red tag already has its own red spot",
             ],
             correctAnswer: 3,
             explanation:
-              "Facing the tag, the robot's right is the tag's left, which is plus Y. A shrinking Y means the conversion mirrors the frame, and BLine would steer the wrong way.",
+              "Flipping a blue spot onto the red side would use the blue tag's calibration for a red tag. Recording both sides gives each tag its own spot.",
+          },
+          {
+            id: 4,
+            question: "Where do the numbers for a spot come from?",
+            options: [
+              "A tape measure from the tag, converted to meters",
+              "Vision/PoseFromTag for that tag, read with the robot parked on the spot",
+              "The field drawing's tag layout",
+              "Drivetrain/Pose after driving there with Drive to Point",
+            ],
+            correctAnswer: 1,
+            explanation:
+              "The robot drives on what that one tag says. Recording what the same tag says, with the robot parked on the spot, makes the two match.",
           },
         ]}
       />
