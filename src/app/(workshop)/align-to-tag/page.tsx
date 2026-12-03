@@ -21,7 +21,7 @@ const linkStyle =
  * noise from other tags cannot move the goal; a spot recorded at each tag on
  * calibration day, both alliances, so no alliance flip.
  *
- * `Vision` logs every tag's own answer as `Vision/PoseFromTag<id>` for
+ * `Vision` logs every tag's own answer as `Vision/<camera>/PoseFromTag<id>` for
  * calibration day. `TagPose` makes its own `Limelight` for the camera and
  * reads `getLatestResults()`, which peeks (`getAtomic`) and does not drain the
  * queue `Vision` reads, so no frame list or `Optional` is needed. It takes
@@ -94,14 +94,15 @@ export default function AlignToTag() {
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
-          highlightLines={[5, 6, 7, 8]}
+          highlightLines={[5, 6, 7, 8, 9]}
           code={`public class Vision {
   // ... everything up to addFrame, unchanged
 
   private void addFrame(Limelight camera, LimelightResults frame) {
+    // Under the camera's name, so two cameras that see the same tag each keep their own answer.
+    TelemetryTable cameraTable = Telemetry.getTable("Vision").getTable(camera.getName());
     for (FiducialTarget tag : frame.fiducialTargets) {
-      Telemetry.getTable("Vision")
-          .log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
+      cameraTable.log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
     }
 
     // ... the rest of addFrame, unchanged
@@ -110,8 +111,9 @@ export default function AlignToTag() {
         />
 
         <p>
-          Each tag lands in <code>Vision/PoseFromTag</code> plus its number.
-          This is the only change to <code>Vision</code>.
+          Each tag lands under the camera&apos;s name, as{" "}
+          <code>Vision/limelight/PoseFromTag26</code> for tag 26. This is the
+          only change to <code>Vision</code>.
         </p>
       </LessonSection>
 
@@ -244,8 +246,8 @@ export default function AlignToTag() {
             or pick up, with the camera on the tag.
           </li>
           <li>
-            Read <code>Vision/PoseFromTag26</code> in AdvantageScope or Elastic:
-            X, Y and the heading in degrees.
+            Read <code>Vision/limelight/PoseFromTag26</code> in AdvantageScope
+            or Elastic: X, Y and the heading in degrees.
           </li>
           <li>
             Type them into a binding in <code>TeleopOpMode</code>. Use{" "}
@@ -284,8 +286,8 @@ export default function AlignToTag() {
           <li>
             Tape a printed tag 26 to a wall at the height the field drawing
             gives. Disabled, push the robot about 1.5 m out and watch{" "}
-            <code>Vision/PoseFromTag26</code>. Turn the robot a little to its
-            left.
+            <code>Vision/limelight/PoseFromTag26</code>. Turn the robot a little
+            to its left.
           </li>
           <li>
             Record your spot as above and deploy. Park 2 to 3 m away at an

@@ -83,7 +83,7 @@ Everything below was checked in simulation only.
       disable. Untested: the editor's folder-picker export and the Windows
       desktop app.
 - [ ] **Align to Tag on a real camera.** Run `/align-to-tag`'s check with a
-      printed tag 26. Confirm the heading in `Vision/PoseFromTag26` grows
+      printed tag 26. Confirm the heading in `Vision/limelight/PoseFromTag26` grows
       as the robot turns left: Limelight's JSON spec and LimelightLib
       disagree on which slot holds yaw.
 - [ ] **Stick signs** through `CommandXboxController` on the FIRST Driver
