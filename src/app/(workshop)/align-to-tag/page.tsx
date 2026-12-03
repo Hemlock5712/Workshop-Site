@@ -21,9 +21,11 @@ const linkStyle =
  * noise from other tags cannot move the goal; a spot recorded at each tag on
  * calibration day, both alliances, so no alliance flip.
  *
- * `Vision` keeps every frame of the loop, from every camera (`newestFrames`,
- * cleared in `update`). `whereTagSays(id)` loops over their `fiducialTargets`
- * and returns `getRobotPose_FieldSpace()` for that tag
+ * `Vision` logs every tag's own answer as `Vision/PoseFromTag<id>` for
+ * calibration day. `TagPose` makes its own `Limelight` for the camera and
+ * reads `getLatestResults()`, which peeks (`getAtomic`) and does not drain the
+ * queue `Vision` reads, so no frame list or `Optional` is needed. It takes
+ * `getRobotPose_FieldSpace()` for its tag
  * (per-tag MegaTag1, `t6r_fs`, no gyro), only when `fielded` (an unplaced tag
  * reads as an all-zero pose) and ambiguity is under 0.7 (Limelight's
  * documented limit, and the vision lesson's). `TagPose` holds one value,
@@ -84,31 +86,19 @@ export default function AlignToTag() {
       <LessonSection id="ask-one-tag" title="Ask one tag">
         <p>
           Each picture from the Limelight lists every tag it saw. For each tag,
-          it also says where the robot is, using that tag alone.{" "}
-          <code>Vision</code> keeps every picture from this loop, and{" "}
-          <code>whereTagSays</code> looks through them for one tag.
+          it also says where the robot is, using that tag alone. Log that answer
+          for every tag in <code>addFrame</code>, so you can read it when you
+          record a spot.
         </p>
 
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
-          highlightLines={[
-            4, 5, 8, 13, 14, 15, 16, 17, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-            32, 33,
-          ]}
+          highlightLines={[5, 6, 7, 8]}
           code={`public class Vision {
-  // ... drivetrain and cameras, unchanged
-
-  // Every picture from this loop, from every camera, for Align to Tag.
-  private final List<LimelightResults> newestFrames = new ArrayList<>();
-
-  private void update() {
-    newestFrames.clear();
-    // ... the rest of update, unchanged
-  }
+  // ... everything up to addFrame, unchanged
 
   private void addFrame(Limelight camera, LimelightResults frame) {
-    newestFrames.add(frame);
     for (FiducialTarget tag : frame.fiducialTargets) {
       Telemetry.getTable("Vision")
           .log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
@@ -116,28 +106,12 @@ export default function AlignToTag() {
 
     // ... the rest of addFrame, unchanged
   }
-
-  public Optional<Pose2d> whereTagSays(int tagId) {
-    for (LimelightResults frame : newestFrames) {
-      for (FiducialTarget tag : frame.fiducialTargets) {
-        // Skip a tag Limelight could not place (its pose is all zeros) or one seen at an angle
-        // where its answer may be flipped. Above 0.7 ambiguity is not reliable.
-        if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
-          return Optional.of(tag.getRobotPose_FieldSpace().toPose2d());
-        }
-      }
-    }
-    return Optional.empty();
-  }
 }`}
         />
 
         <p>
-          Other tags in the picture are skipped, so they can never move the
-          goal. The 0.7 ambiguity limit is the same one LimelightLib uses by
-          default for a lone tag. The for loop in <code>addFrame</code> also
-          logs every tag as <code>Vision/PoseFromTag</code> plus its number. You
-          will read that when you record a spot.
+          Each tag lands in <code>Vision/PoseFromTag</code> plus its number.
+          This is the only change to <code>Vision</code>.
         </p>
       </LessonSection>
 
@@ -149,8 +123,9 @@ export default function AlignToTag() {
         </p>
         <p>
           Make a new file, <code>TagPose.java</code>, next to{" "}
-          <code>Vision</code>. It remembers one thing: where odometry says the
-          spot is. Each time the camera sees the tag, it updates that. Then it
+          <code>Vision</code>. It asks the camera for its newest picture and
+          looks for one tag. Other tags are skipped, so they can never move the
+          goal. It remembers one thing: where odometry says the spot is. Then it
           tells BLine the robot is as far from the spot as odometry says it is
           from that goal.
         </p>
@@ -159,7 +134,7 @@ export default function AlignToTag() {
           language="java"
           filename="src/main/java/first/robot/mechanisms/TagPose.java"
           code={`public class TagPose {
-  private final Vision vision;
+  private final Limelight camera;
   private final CommandSwerveDrivetrain drivetrain;
   private final int tagId;
   private final Pose2d spot;
@@ -167,18 +142,24 @@ export default function AlignToTag() {
   // Where odometry says the spot is. Empty until the camera has seen the tag.
   private Pose2d goal = null;
 
-  public TagPose(Vision vision, CommandSwerveDrivetrain drivetrain, int tagId, Pose2d spot) {
-    this.vision = vision;
+  public TagPose(String cameraName, CommandSwerveDrivetrain drivetrain, int tagId, Pose2d spot) {
+    // A second reader for the same camera. It only peeks at the newest picture, so Vision still
+    // gets every frame.
+    this.camera = new Limelight(cameraName);
     this.drivetrain = drivetrain;
     this.tagId = tagId;
     this.spot = spot;
   }
 
   public Pose2d get() {
-    Optional<Pose2d> tagSays = vision.whereTagSays(tagId);
-    if (tagSays.isPresent()) {
-      // How far the tag says we are from the spot, added to where odometry says we are.
-      goal = drivetrain.getPose().plus(spot.minus(tagSays.get()));
+    for (FiducialTarget tag : camera.getLatestResults().fiducialTargets) {
+      // Only our tag. Skip it if Limelight could not place it (its pose is all zeros) or saw it at
+      // an angle where its answer may be flipped. Above 0.7 ambiguity is not reliable.
+      if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
+        Pose2d tagSays = tag.getRobotPose_FieldSpace().toPose2d();
+        // How far the tag says we are from the spot, added to where odometry says we are.
+        goal = drivetrain.getPose().plus(spot.minus(tagSays));
+      }
     }
     if (goal == null) {
       // Never seen: say we are already on the spot, so nothing moves.
@@ -193,7 +174,8 @@ export default function AlignToTag() {
         <p>
           While the camera sees the tag, the goal updates every picture. If the
           camera loses the tag, the goal stays where it was, and the wheels
-          carry the robot the rest of the way.
+          carry the robot the rest of the way. The 0.7 ambiguity limit is the
+          same one LimelightLib uses by default for a lone tag.
         </p>
         <p>
           Now add <code>alignToTag</code> to{" "}
@@ -216,8 +198,8 @@ export default function AlignToTag() {
           code={`public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Mechanism {
   // ... everything up to driveToPoint, unchanged
 
-  public FollowPath alignToTag(Vision vision, int tagId, Pose2d spot) {
-    TagPose tagPose = new TagPose(vision, this, tagId, spot);
+  public FollowPath alignToTag(String cameraName, int tagId, Pose2d spot) {
+    TagPose tagPose = new TagPose(cameraName, this, tagId, spot);
     return new FollowPath.Builder(
             DriveType.SWERVE,
             this,
@@ -280,7 +262,7 @@ export default function AlignToTag() {
         .driver
         .x()
         .whileTrue(
-            robot.drivetrain.alignToTag(robot.vision, 26, new Pose2d(3.0, 4.0, Rotation2d.ZERO)));
+            robot.drivetrain.alignToTag("limelight", 26, new Pose2d(3.0, 4.0, Rotation2d.ZERO)));
   }`}
         />
         <p>
@@ -351,7 +333,7 @@ export default function AlignToTag() {
             question:
               "Tag 25 is also in the picture and reads 10 cm off. What does it do to the goal?",
             options: [
-              "Nothing. whereTagSays only returns tag 26",
+              "Nothing. TagPose only reads tag 26",
               "It moves the goal 10 cm",
               "It moves the goal 5 cm, the average of the two",
               "It stops the drive",
