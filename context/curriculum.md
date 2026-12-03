@@ -165,10 +165,14 @@ much for a beginner. Two versions were built and dropped the same day: tag
 pose from `Field.getTagPose` plus an offset (trusts the drawing), and a
 per-tag map of sightings plus wheel motion (too much state). The owner's
 design: on calibration day, park the robot at each scoring or pickup spot
-and record what that one tag says, per tag, both alliances. `alignToTag` is
-a coroutine that waits for the tag, sets goal = odometry pose plus
-`spot.minus(tagSays)`, drives there with `driveToPoint` and no flip, and
-looks again. No maps, no wheel pose, no field shift (the goal is relative).
+and record what that one tag says, per tag, both alliances. `TagPose` keeps
+one value, `goal`, where odometry says the spot is, set to odometry pose plus
+`spot.minus(tagSays)` whenever the tag is seen, and hands BLine the pose
+`spot.plus(getPose().minus(goal))` toward a fixed one-waypoint path to
+`spot`, no flip. One smooth drive, corrected every loop. Also dropped that
+day: a coroutine that drove, stopped and looked again (stop-and-go), and an
+upstream BLine endpoint supplier (BLine fixes the path at start and reads the
+pose every loop, so a pose supplier is the native shape; no BLine change).
 No Limelight ID filter: a for loop picks the tag. No enum or record for the
 tag/spot pairs: each binding passes both. Per-tag MegaTag1, not MT2, so a
 calibration-day gyro and a match gyro cannot disagree. Ambiguity gate at

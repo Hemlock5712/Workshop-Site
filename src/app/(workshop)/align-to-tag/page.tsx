@@ -25,13 +25,20 @@ const linkStyle =
  * its `fiducialTargets` and returns `getRobotPose_FieldSpace()` for that tag
  * (per-tag MegaTag1, `t6r_fs`, no gyro), only when `fielded` (an unplaced tag
  * reads as an all-zero pose) and ambiguity is under 0.7 (Limelight's
- * documented limit, and the vision lesson's). `alignToTag` is a coroutine:
- * wait for the tag, goal = `getPose().plus(spot.minus(tagSays))`, await
- * `driveToPoint(goal).withShouldFlip(() -> false)`, yield, repeat. The goal
- * is relative, so Limelight's field origin cancels and no shift is needed.
- * BLine cannot move a waypoint mid-drive (`Path.Waypoint` is a record and the
- * path is prepared on start), so the goal is refreshed between drives. The
- * yield matters: `waitUntil` and `await` can both return without yielding.
+ * documented limit, and the vision lesson's). `TagPose` holds one value,
+ * `goal`: where odometry says the spot is, set to
+ * `getPose().plus(spot.minus(tagSays))` whenever the tag is seen. It hands
+ * BLine `spot.plus(getPose().minus(goal))` as the pose, on a second
+ * `FollowPath.Builder` with a fixed one-waypoint path to `spot` and no flip.
+ * That equals tagSaid composed with the wheel motion since, so the tag
+ * corrects the drive every loop in one smooth motion. Never seen: it reports
+ * `spot` and nothing moves. The goal is relative, so Limelight's field origin
+ * cancels. No BLine change: the builder already takes a pose supplier, and
+ * BLine fixes the endpoint at start (`Follower.initialize`) while reading the
+ * pose every loop. An endpoint supplier was considered and dropped: it would
+ * mean re-preparing translation, rotation, flip and events each loop. The
+ * earlier coroutine loop (drive, stop, look again) was dropped for
+ * stop-and-go motion.
  *
  * Research, December 2026: LimelightLib 2 alpha-7 javadoc says
  * `robotPoseFieldSpace` is "MegaTag1, this tag only" in right-handed NWU with
@@ -47,8 +54,8 @@ export default function AlignToTag() {
       lede="Hold a button and the robot drives to a spot you recorded at one AprilTag."
       needs={[
         <>
-          <strong>Drive to Point</strong> and <strong>Coroutines</strong>. This
-          lesson uses both.
+          <strong>Drive to Point</strong>. This lesson drives the same kind of
+          path.
         </>,
         <>
           <strong>Vision</strong>, working on the real robot. There is no camera
@@ -136,59 +143,99 @@ export default function AlignToTag() {
 
       <LessonSection id="drive-to-the-spot" title="Drive to the spot">
         <p>
-          Add <code>alignToTag</code> to <code>CommandSwerveDrivetrain</code>,
-          under <code>driveToPoint</code>. It is a coroutine that repeats four
-          steps:
+          BLine needs two things: where the robot is going, and where the robot
+          is now. The spot you recorded never moves, so that is where it goes.
+          For where the robot is now, we ask the tag.
         </p>
-        <ol className="ml-5 list-decimal space-y-2">
-          <li>Wait until the camera sees the tag.</li>
-          <li>Ask the tag how far the robot is from the spot.</li>
-          <li>
-            Add that to where odometry says the robot is. That is the goal.
-          </li>
-          <li>Drive there with Drive to Point, then look again.</li>
-        </ol>
+        <p>
+          Make a new file, <code>TagPose.java</code>, next to{" "}
+          <code>Vision</code>. It remembers one thing: where odometry says the
+          spot is. Each time the camera sees the tag, it updates that. Then it
+          tells BLine the robot is as far from the spot as odometry says it is
+          from that goal.
+        </p>
 
         <CodeBlock
           language="java"
-          filename="src/main/java/first/robot/mechanisms/CommandSwerveDrivetrain.java"
-          highlightLines={[
-            4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-          ]}
-          code={`public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Mechanism {
-  // ... everything up to driveToPoint, unchanged
+          filename="src/main/java/first/robot/mechanisms/TagPose.java"
+          code={`public class TagPose {
+  private final Vision vision;
+  private final CommandSwerveDrivetrain drivetrain;
+  private final int tagId;
+  private final Pose2d spot;
 
-  public Command alignToTag(Vision vision, int tagId, Pose2d spot) {
-    return run(coroutine -> {
-          while (true) {
-            coroutine.waitUntil(() -> vision.whereTagSays(tagId).isPresent());
-            Pose2d tagSays = vision.whereTagSays(tagId).get();
-            // How far the tag says we are from the spot, added to where odometry says we are.
-            Pose2d goal = getPose().plus(spot.minus(tagSays));
-            // The goal is already a real spot in odometry, so never turn it around for red.
-            coroutine.await(driveToPoint(goal).withShouldFlip(() -> false));
-            // Already on the spot, the drive ends at once. Wait one loop before looking again.
-            coroutine.yield();
-          }
-        })
-        .named("alignToTag");
+  // Where odometry says the spot is. Empty until the camera has seen the tag.
+  private Pose2d goal = null;
+
+  public TagPose(Vision vision, CommandSwerveDrivetrain drivetrain, int tagId, Pose2d spot) {
+    this.vision = vision;
+    this.drivetrain = drivetrain;
+    this.tagId = tagId;
+    this.spot = spot;
   }
 
-  // ... the rest, unchanged
+  public Pose2d get() {
+    Optional<Pose2d> tagSays = vision.whereTagSays(tagId);
+    if (tagSays.isPresent()) {
+      // How far the tag says we are from the spot, added to where odometry says we are.
+      goal = drivetrain.getPose().plus(spot.minus(tagSays.get()));
+    }
+    if (goal == null) {
+      // Never seen: say we are already on the spot, so nothing moves.
+      return spot;
+    }
+    // As far from the spot as odometry says we are from the goal.
+    return spot.plus(drivetrain.getPose().minus(goal));
+  }
 }`}
         />
 
         <p>
-          <code>spot.minus(tagSays)</code> is the distance still to go, as the
-          tag sees it. Each drive gets the robot closer, and each new look fixes
-          what is left. If the camera loses the tag partway, that drive finishes
-          on the wheels. If the camera cannot see the tag, the robot waits. The
-          path gains are the ones from{" "}
+          While the camera sees the tag, the goal updates every picture. If the
+          camera loses the tag, the goal stays where it was, and the wheels
+          carry the robot the rest of the way.
+        </p>
+        <p>
+          Now add <code>alignToTag</code> to{" "}
+          <code>CommandSwerveDrivetrain</code>, under <code>driveToPoint</code>.
+          It is the same kind of path as Drive to Point, but BLine reads the
+          robot&apos;s pose from <code>TagPose</code>. The gains are the ones
+          from{" "}
           <Link href="/bline#builder" className={linkStyle}>
             BLine Paths
           </Link>
           .
         </p>
+
+        <CodeBlock
+          language="java"
+          filename="src/main/java/first/robot/mechanisms/CommandSwerveDrivetrain.java"
+          highlightLines={[
+            4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+          ]}
+          code={`public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Mechanism {
+  // ... everything up to driveToPoint, unchanged
+
+  public FollowPath alignToTag(Vision vision, int tagId, Pose2d spot) {
+    TagPose tagPose = new TagPose(vision, this, tagId, spot);
+    return new FollowPath.Builder(
+            DriveType.SWERVE,
+            this,
+            () -> tagPose.get(), // where the robot is, by the tag
+            pose -> {}, // never reset odometry to a pose measured by one tag
+            () -> getRobotVelocity(),
+            velocities -> driveRobotRelative(velocities),
+            new PIDController(2.0, 0.0, 0.0),
+            new PIDController(3.0, 0.0, 0.0),
+            new PIDController(0.2, 0.0, 0.0))
+        // The spot was recorded at this exact tag, so it is already right on either alliance.
+        .withShouldFlip(() -> false)
+        .build(new Path(new Path.Waypoint(spot)));
+  }
+
+  // ... the rest, unchanged
+}`}
+        />
 
         <Box variant="alert-info" title="No alliance flip">
           <p>
@@ -267,12 +314,11 @@ export default function AlignToTag() {
           <ul className="ml-5 list-disc space-y-2">
             <li>The heading grow as the robot turns left.</li>
             <li>
-              The robot drive to the spot you pushed it to, maybe in two or
-              three short moves, and stop.
+              The robot drive to the spot you pushed it to in one smooth move,
+              and stop.
             </li>
             <li>
-              The robot finish its move with the camera covered, then finish the
-              job once you uncover it.
+              The robot still finish close to the spot with the camera covered.
             </li>
           </ul>
         </Box>
@@ -322,11 +368,11 @@ export default function AlignToTag() {
               "The robot stops at once and waits",
               "The robot drives toward the field origin",
               "The command ends with an error",
-              "That drive finishes on the wheels, then the robot waits to see the tag again",
+              "The robot keeps driving on its wheels toward the last goal",
             ],
             correctAnswer: 3,
             explanation:
-              "The goal was set when the drive started, so the wheels carry it there. The next loop waits until the tag is back before driving again.",
+              "TagPose keeps the last goal it worked out. With no new picture, odometry carries the robot the rest of the way.",
           },
           {
             id: 4,
