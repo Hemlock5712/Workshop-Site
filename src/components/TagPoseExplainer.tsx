@@ -1,30 +1,46 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { ChevronLeft, ChevronRight, Play, RotateCcw } from "lucide-react";
 
 /**
- * What `TagPose.get()` does, drawn from above, for `/align-to-tag`.
+ * What Align to Tag does, drawn from above, for `/align-to-tag`.
  *
- * Owner's request, December 2026: one interactive picture next to "Drive to
- * the spot", in the PID playground's place on that page, so a beginner can
- * see the two steps of `get()` and what happens when the tag is lost.
+ * Owner's design, December 2026. Two sections, each stepped through one
+ * thing at a time, and every pose drawn as a whole robot so a heading shows:
+ *
+ * - Calibrate: place the robot, read `Drivetrain/Pose`, read
+ *   `Vision/limelight/PoseFromTag26`, see that they disagree, type the tag's
+ *   answer in as `spot`.
+ * - Drive: the two steps of `TagPose.get()`, one transform at a time, then
+ *   the path BLine drives, then the drive itself with the tag seen, lost, or
+ *   never seen.
  *
  * The world is a 4 m patch of carpet in front of tag 26. The tag and the place
  * the robot scores from are where they physically are; the field drawing,
- * which is what Limelight measures from, puts the tag `offset` lower. So
- * every reading the tag gives, `tagSays` and the recorded `spot` alike, is
- * `offset` off the same way, and the robot still ends on the place.
+ * which is what Limelight measures from, puts tag 26 `offset` lower. So every
+ * reading from tag 26, `tagSays` and the recorded `spot` alike, is off the
+ * same way, and the robot still ends on the place.
  *
- * The math is real `Pose2d` math, `minus` and `plus` with rotation, so the
- * arrows are the code's transforms and not a picture of them. Every pose here
- * shares one heading error (none), which is why each arrow drawn at one pose
- * can be drawn again, unrotated, at the other.
+ * No numbers are shown for the poses. Limelight measures from the center of
+ * the field and `getPose()` from the blue corner, so the two readings can look
+ * nothing alike on a dashboard; only their difference, drawn here, matters.
  *
- * Odometry starts 0.6 m off, as it is after a match of bumping, and slips a
- * little as the wheels turn. With the tag in view that slip never shows, since
- * `goal` is worked out again every picture. With the tag lost it does, which
- * is the page's "the closer the last sighting, the less the wheels guess".
+ * The math is real `Pose2d` `minus` and `plus`, with rotation. Every pose in
+ * the Drive section shares one heading, so an arrow copied from one pose to
+ * another keeps its direction on screen as well as in the robot's frame.
+ *
+ * Odometry starts 0.6 m off and slips a little as the wheels turn. With the
+ * tag in view the slip never shows, because `goal` is worked out again every
+ * picture. With the tag lost it does: the page's "the closer the last
+ * sighting, the less the wheels guess".
  */
 
 type Pose = { x: number; y: number; t: number };
@@ -60,17 +76,31 @@ const DEG = Math.PI / 180;
 const X0 = 0.35;
 const X1 = 4.25;
 const Y0 = 1.95;
-const Y1 = 4.95;
+const Y1 = 5.0;
 const S = 100; // SVG units per meter
 const W = (X1 - X0) * S;
 const H = (Y1 - Y0) * S;
 const sx = (x: number) => (x - X0) * S;
 const sy = (y: number) => (Y1 - y) * S;
 
+/**
+ * Calibrate looks closer: the poses there are centimeters apart, not meters.
+ * Text is sized in SVG units, so it scales by the same factor to read the
+ * same size in both views.
+ */
+const ZOOM_X0 = 1.65;
+const ZOOM = (X1 - ZOOM_X0) / (X1 - X0);
+const Scale = createContext(1);
+
 const WALL_X = 4.0;
 const TAG_Y = 4.0;
-/** Where the robot scores from. The tag's reading here is `spot`. */
+/** A second tag on the same wall, to show what pulls the field pose around. */
+const OTHER_TAG_Y = 3.2;
+/** Where the robot scores from. Tag 26's reading here is `spot`. */
 const PLACE: Pose = { x: 3.0, y: 4.0, t: 0 };
+/** Where `getPose()` puts the robot on calibration day, pulled by tag 25. */
+const FIELD_POSE_OFF: Pose = { x: 0.1, y: 0.14, t: -7 * DEG };
+/** Where the robot is when X is pressed. */
 const START: Pose = { x: 0.95, y: 2.95, t: 30 * DEG };
 /** How far odometry is off when the button is pressed. */
 const ODOMETRY_OFF = { x: 0.4, y: 0.6 };
@@ -79,14 +109,14 @@ const SLIP_SCALE = 1.02;
 const SLIP_ANGLE = 1.5 * DEG;
 
 const ROBOT_HALF = 0.3;
+/** Center to the corner of a turned robot, plus room for a label. */
+const LABEL_GAP = 0.48;
 
-type Stage = "calibrate" | "step1" | "step2" | "drive";
+type Section = "calibrate" | "drive";
 type Camera = "seen" | "lost" | "never";
 
-const STAGES: ReadonlyArray<{ value: Stage; label: string }> = [
+const SECTIONS: ReadonlyArray<{ value: Section; label: string }> = [
   { value: "calibrate", label: "Calibrate" },
-  { value: "step1", label: "Step 1" },
-  { value: "step2", label: "Step 2" },
   { value: "drive", label: "Drive" },
 ];
 
@@ -95,6 +125,23 @@ const CAMERAS: ReadonlyArray<{ value: Camera; label: string }> = [
   { value: "lost", label: "Tag lost" },
   { value: "never", label: "Never saw it" },
 ];
+
+const CALIBRATE_STEPS = [
+  "Place the robot",
+  "Read the field pose",
+  "Read tag 26",
+  "Type in the spot",
+] as const;
+
+const DRIVE_STEPS = [
+  "Hold X",
+  "robotToSpot",
+  "goal",
+  "goalToRobot",
+  "Hand BLine a pose",
+  "The path",
+  "Drive",
+] as const;
 
 /** Where tag 26 says the robot is: off by the mount, the same way every time. */
 function tagReading(truth: Pose, offset: number): Pose {
@@ -112,6 +159,12 @@ function get(odometrySays: Pose, goal: Pose | null, spot: Pose): Pose {
   return plus(spot, goalToRobot);
 }
 
+const START_ODOMETRY: Pose = {
+  x: START.x + ODOMETRY_OFF.x,
+  y: START.y + ODOMETRY_OFF.y,
+  t: START.t,
+};
+
 type Sim = {
   truth: Pose;
   odometrySays: Pose;
@@ -122,18 +175,13 @@ type Sim = {
 
 function startSim(offset: number, camera: Camera): Sim {
   const spot = tagReading(PLACE, offset);
-  const odometrySays = {
-    x: START.x + ODOMETRY_OFF.x,
-    y: START.y + ODOMETRY_OFF.y,
-    t: START.t,
-  };
   const goal =
     camera === "never"
       ? null
-      : goalFrom(odometrySays, tagReading(START, offset), spot);
+      : goalFrom(START_ODOMETRY, tagReading(START, offset), spot);
   return {
     truth: START,
-    odometrySays,
+    odometrySays: START_ODOMETRY,
     goal,
     trail: [{ x: START.x, y: START.y }],
     done: camera === "never",
@@ -204,23 +252,33 @@ const HALO = {
   strokeLinejoin: "round",
 } as const;
 
+/** How each pose is drawn. The key under the picture uses the same table. */
+const LOOK = {
+  robot: { stroke: "var(--tx2)", fill: "var(--bg3)", dash: undefined },
+  field: { stroke: "var(--tx2)", fill: "none", dash: "6 4" },
+  tag: { stroke: "var(--accent)", fill: "none", dash: undefined },
+  spot: { stroke: "var(--accent)", fill: "var(--accent-soft)", dash: "2 3" },
+  goal: { stroke: "var(--tx)", fill: "none", dash: "2 3" },
+  bline: { stroke: "var(--accent)", fill: "none", dash: "8 4" },
+} as const;
+type Look = keyof typeof LOOK;
+
 function Robot({
   pose,
-  stroke,
-  fill = "none",
-  dash,
-  width = 2.5,
+  look,
+  faded,
 }: {
   pose: Pose;
-  stroke: string;
-  fill?: string;
-  dash?: string;
-  width?: number;
+  look: Look;
+  faded?: boolean;
 }) {
   const r = ROBOT_HALF * S;
+  const { stroke, fill, dash } = LOOK[look];
+  const width = look === "robot" ? 1.5 : 2.5;
   return (
     <g
       transform={`translate(${sx(pose.x)} ${sy(pose.y)}) rotate(${-pose.t / DEG})`}
+      opacity={faded ? 0.35 : 1}
     >
       <rect
         x={-r}
@@ -247,65 +305,74 @@ function Robot({
   );
 }
 
-/** A pose too small to need a whole robot: a ring with its heading. */
-function Marker({
-  pose,
-  color,
-  filled,
+type Side = "above" | "below" | "left" | "right";
+
+/** A label beside a robot-sized pose, clear of its corners. */
+function Label({
+  at,
+  side,
+  color = "var(--tx)",
+  nudge = 0,
+  children,
 }: {
-  pose: Pose;
-  color: string;
-  filled?: boolean;
+  at: { x: number; y: number };
+  side: Side;
+  color?: string;
+  /** Along the side, in SVG units, to step around a neighbour. */
+  nudge?: number;
+  children: React.ReactNode;
 }) {
-  const x = sx(pose.x);
-  const y = sy(pose.y);
+  const k = useContext(Scale);
+  const g = LABEL_GAP * S;
+  const x = sx(at.x);
+  const y = sy(at.y);
+  const place = {
+    above: { x: x + nudge, y: y - g + 6 * k, anchor: "middle" },
+    below: { x: x + nudge, y: y + g + 6 * k, anchor: "middle" },
+    left: { x: x - g + 8, y: y + 6 * k + nudge, anchor: "end" },
+    right: { x: x + g - 8, y: y + 6 * k + nudge, anchor: "start" },
+  }[side];
   return (
-    <g>
-      <circle
-        cx={x}
-        cy={y}
-        r={8}
-        fill={filled ? color : "var(--bg)"}
-        stroke={color}
-        strokeWidth={2.5}
-      />
-      <line
-        x1={x}
-        y1={y}
-        x2={x + 18 * Math.cos(pose.t)}
-        y2={y - 18 * Math.sin(pose.t)}
-        stroke={color}
-        strokeWidth={2.5}
-        strokeLinecap="round"
-      />
-    </g>
+    <text
+      x={place.x}
+      y={place.y}
+      textAnchor={place.anchor as "middle" | "end" | "start"}
+      fontSize={18 * k}
+      fontFamily="var(--font-mono)"
+      fill={color}
+      style={{ ...HALO, strokeWidth: 4 * k }}
+    >
+      {children}
+    </text>
   );
 }
 
-function Label({
+/** A label at a point, for arrows. */
+function TextAt({
   at,
-  dx,
-  dy,
+  dx = 0,
+  dy = 0,
   anchor = "start",
   color = "var(--tx)",
   children,
 }: {
   at: { x: number; y: number };
-  dx: number;
-  dy: number;
+  dx?: number;
+  dy?: number;
   anchor?: "start" | "middle" | "end";
   color?: string;
   children: React.ReactNode;
 }) {
+  const k = useContext(Scale);
   return (
     <text
       x={sx(at.x) + dx}
       y={sy(at.y) + dy}
       textAnchor={anchor}
-      fontSize={18}
+      fontSize={18 * k}
       fontFamily="var(--font-mono)"
       fill={color}
-      style={HALO}
+      style={{ ...HALO, strokeWidth: 4 * k }}
     >
       {children}
     </text>
@@ -318,12 +385,16 @@ function Arrow({
   color,
   marker,
   dash,
+  faded,
+  width = 3,
 }: {
   from: { x: number; y: number };
   to: { x: number; y: number };
   color: string;
   marker: string;
   dash?: string;
+  faded?: boolean;
+  width?: number;
 }) {
   return (
     <line
@@ -332,10 +403,58 @@ function Arrow({
       x2={sx(to.x)}
       y2={sy(to.y)}
       stroke={color}
-      strokeWidth={3}
+      strokeWidth={width}
       strokeDasharray={dash}
       markerEnd={`url(#${marker})`}
+      opacity={faded ? 0.3 : 1}
     />
+  );
+}
+
+function Tag({
+  y,
+  drawnY,
+  id,
+}: {
+  y: number;
+  drawnY: number | null;
+  id: string;
+}) {
+  const k = useContext(Scale);
+  return (
+    <g>
+      {drawnY !== null && (
+        <rect
+          x={sx(WALL_X) - 4}
+          y={sy(drawnY) - 16}
+          width={12}
+          height={32}
+          fill="none"
+          stroke="var(--tx3)"
+          strokeWidth={1.5}
+          strokeDasharray="3 3"
+        />
+      )}
+      <rect
+        x={sx(WALL_X) - 4}
+        y={sy(y) - 16}
+        width={12}
+        height={32}
+        fill="var(--tx)"
+      />
+      <text
+        x={sx(WALL_X) + 14 * k}
+        y={sy(y) - 16 - 6 * k}
+        textAnchor="middle"
+        fontSize={16 * k}
+        fontWeight={700}
+        fontFamily="var(--font-mono)"
+        fill="var(--tx)"
+        style={{ ...HALO, strokeWidth: 4 * k }}
+      >
+        {id}
+      </text>
+    </g>
   );
 }
 
@@ -392,11 +511,8 @@ function Segmented<T extends string>({
   );
 }
 
-const fmt = (p: Pose) =>
-  `(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${Math.round(p.t / DEG)}°)`;
-
 const buttonClass =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--rule)] bg-[var(--bg)] px-3 text-meta font-medium text-[var(--tx)] transition-colors hover:bg-[var(--rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:min-h-0 sm:py-1.5 disabled:opacity-50";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--rule)] bg-[var(--bg)] px-3 text-meta font-medium text-[var(--tx)] transition-colors hover:bg-[var(--rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:min-h-0 sm:py-1.5 disabled:opacity-40";
 
 // ── The explainer ─────────────────────────────────────────────────────────
 
@@ -405,7 +521,8 @@ export default function TagPoseExplainer() {
   const accentHead = `${uid}-accent`;
   const plainHead = `${uid}-plain`;
 
-  const [stage, setStage] = useState<Stage>("calibrate");
+  const [section, setSection] = useState<Section>("calibrate");
+  const [step, setStep] = useState(0);
   const [offsetCm, setOffsetCm] = useState(15);
   const [camera, setCamera] = useState<Camera>("seen");
   const offset = offsetCm / 100;
@@ -472,6 +589,16 @@ export default function TagPoseExplainer() {
     return () => cancelAnimationFrame(frame);
   }, [running]);
 
+  const steps = section === "calibrate" ? CALIBRATE_STEPS : DRIVE_STEPS;
+  const last = steps.length - 1;
+  const driving = section === "drive" && step === last;
+
+  const goTo = (sec: Section, n: number) => {
+    setSection(sec);
+    setStep(n);
+    reset(offset, camera);
+  };
+
   // A new offset is a new calibration day, so the drive starts over.
   const chooseOffset = (cm: number) => {
     setOffsetCm(cm);
@@ -484,63 +611,86 @@ export default function TagPoseExplainer() {
     if (c === "never" || camera === "never") reset(offset, c);
   };
 
-  // ── The static picture for Calibrate and Steps 1 and 2 ──
+  // ── Calibrate ──
+  const fieldPose = plus(PLACE, FIELD_POSE_OFF);
   const spot = tagReading(PLACE, offset);
-  const truth = stage === "drive" ? sim.truth : START;
-  const odometrySays =
-    stage === "drive"
-      ? sim.odometrySays
-      : {
-          x: START.x + ODOMETRY_OFF.x,
-          y: START.y + ODOMETRY_OFF.y,
-          t: START.t,
-        };
+  const disagreeCm = Math.round(
+    Math.hypot(fieldPose.x - spot.x, fieldPose.y - spot.y) * 100
+  );
+  const disagreeDeg = Math.round(Math.abs(wrap(fieldPose.t - spot.t)) / DEG);
+
+  // ── Drive ──
+  const truth = driving ? sim.truth : START;
+  const odometrySays = driving ? sim.odometrySays : START_ODOMETRY;
   const tagSays = tagReading(truth, offset);
-  const goal =
-    stage === "drive" ? sim.goal : goalFrom(odometrySays, tagSays, spot);
+  const goal = driving ? sim.goal : goalFrom(odometrySays, tagSays, spot);
   const returned = get(odometrySays, goal, spot);
   const missCm = Math.round(
     Math.hypot(sim.truth.x - PLACE.x, sim.truth.y - PLACE.y) * 100
   );
+  const tagInView = !driving || camera === "seen";
 
-  const tagSeenNow = stage !== "drive" || camera === "seen";
+  const off = Math.abs(offsetCm);
+  const mountNote =
+    offsetCm === 0
+      ? "Tag 26 is exactly where the field drawing puts it."
+      : `Tag 26 is mounted ${off} cm ${offsetCm > 0 ? "above" : "below"} where the field drawing puts it, and its answer is ${off} cm off too.`;
 
   let caption: React.ReactNode;
-  if (stage === "calibrate") {
-    caption =
-      offsetCm === 0 ? (
-        <>
-          The robot is parked where it scores. Tag 26 is exactly where the field
-          drawing puts it, so <code>PoseFromTag26</code> reads{" "}
-          <code>{fmt(spot)}</code>. Type that in as <code>spot</code>.
-        </>
-      ) : (
-        <>
-          The robot is parked where it scores. Tag 26 is mounted{" "}
-          {Math.abs(offsetCm)} cm {offsetCm > 0 ? "above" : "below"} where the
-          field drawing puts it, so <code>PoseFromTag26</code> reads{" "}
-          {Math.abs(offsetCm)} cm off too: <code>{fmt(spot)}</code>. Type that
-          in as <code>spot</code>, offset and all.
-        </>
-      );
-  } else if (stage === "step1") {
-    caption = (
+  if (section === "calibrate") {
+    caption = [
       <>
-        <code>robotToSpot = spot.minus(tagSays)</code> is the arrow from{" "}
-        <code>tagSays</code> to <code>spot</code>. Draw the same arrow from{" "}
-        <code>odometrySays</code> and it ends at <code>goal</code>: where
-        odometry thinks the spot is.
-      </>
-    );
-  } else if (stage === "step2") {
-    caption = (
+        Disable the robot and push it to exactly where it scores, with the
+        camera on tag 26.
+      </>,
       <>
-        <code>goalToRobot = odometrySays.minus(goal)</code> is the arrow from{" "}
-        <code>goal</code> back to the robot. Draw it again from{" "}
-        <code>spot</code>, and it ends at the pose <code>get()</code> hands
-        BLine. While the tag is in view, that is <code>tagSays</code>.
-      </>
-    );
+        <code>Drivetrain/Pose</code> is where <code>getPose()</code> puts the
+        robot: the wheels, corrected by every tag the camera sees. In{" "}
+        <code>TagPose</code> this is <code>odometrySays</code>.
+      </>,
+      <>
+        <code>Vision/limelight/PoseFromTag26</code> is where tag 26 alone puts
+        the robot. The two disagree by {disagreeCm} cm and {disagreeDeg}°, so
+        driving to <code>Drivetrain/Pose</code> would stop that far off. With
+        only tag 26 in view they can agree, but tag 25 or any other tag pulls
+        the field pose, and vision can only correct it so much. {mountNote}
+      </>,
+      <>
+        Type <code>PoseFromTag26</code> into the binding as <code>spot</code>,
+        offset and all. Every later answer from tag 26 is off the same way, so
+        the offset cancels.
+      </>,
+    ][step];
+  } else if (!driving) {
+    caption = [
+      <>
+        X is pressed out on the carpet. <code>odometrySays</code> is{" "}
+        <code>getPose()</code>, <code>tagSays</code> is tag 26&apos;s answer in
+        this picture, and <code>spot</code> is what you typed in.
+      </>,
+      <>
+        <code>robotToSpot = spot.minus(tagSays)</code>: the move from where the
+        tag says the robot is to the spot.
+      </>,
+      <>
+        <code>goal = odometrySays.plus(robotToSpot)</code>: the same move, made
+        from where odometry says the robot is. <code>goal</code> is the spot by
+        odometry, and <code>TagPose</code> remembers it.
+      </>,
+      <>
+        <code>goalToRobot = odometrySays.minus(goal)</code>: how far the robot
+        is from <code>goal</code>, by odometry.
+      </>,
+      <>
+        <code>spot.plus(goalToRobot)</code>: the same distance, measured from{" "}
+        <code>spot</code>. That is what <code>get()</code> returns. While the
+        tag is in view it lands on <code>tagSays</code>.
+      </>,
+      <>
+        BLine drives one straight path to <code>spot</code>, and reads{" "}
+        <code>get()</code> every loop as where the robot is.
+      </>,
+    ][step];
   } else if (camera === "never") {
     caption = (
       <>
@@ -550,15 +700,18 @@ export default function TagPoseExplainer() {
       </>
     );
   } else if (sim.done) {
-    caption = (
-      <>
-        Stopped {missCm === 0 ? "on" : `${missCm} cm from`} the place it was
-        parked on calibration day
-        {missCm === 0
-          ? ", whatever the tag's offset."
-          : ". The wheels slip a little, and with the tag lost nothing corrects them."}
-      </>
-    );
+    caption =
+      missCm === 0 ? (
+        <>
+          Stopped on the place it was parked on calibration day, whatever the
+          tag&apos;s offset.
+        </>
+      ) : (
+        <>
+          Stopped {missCm} cm from the place it was parked on calibration day.
+          The wheels slip a little, and with the tag lost nothing corrects them.
+        </>
+      );
   } else if (camera === "seen") {
     caption = (
       <>
@@ -575,30 +728,88 @@ export default function TagPoseExplainer() {
     );
   }
 
-  const showSteps = stage === "step1" || stage === "step2";
+  // What the picture holds at this step.
+  const cal = section === "calibrate";
+  const showField = cal ? step >= 1 : true;
+  const showTag = cal ? step >= 2 && step < 3 : tagInView;
+  const showSpot = cal ? step >= 3 : true;
+  const showGoal = !cal && step >= 2 && goal !== null;
+
+  // The key lists only what is on screen.
+  const key: { look: Look; name: string }[] = [
+    { look: "robot", name: "robot" },
+  ];
+  if (showField)
+    key.push({
+      look: "field",
+      name: cal ? "Drivetrain/Pose" : "odometrySays",
+    });
+  if (showTag)
+    key.push({ look: "tag", name: cal ? "PoseFromTag26" : "tagSays" });
+  if (showSpot) key.push({ look: "spot", name: "spot" });
+  if (showGoal) key.push({ look: "goal", name: "goal" });
+  if (!cal && step >= 4) key.push({ look: "bline", name: "get()" });
+
+  const tagLow = spot.y <= PLACE.y;
 
   return (
     <section
       className="module measure-wide relative"
       style={{ paddingTop: 40 }}
-      aria-label="TagPose, step by step"
+      aria-label="Align to Tag, step by step"
     >
       <span className="module-tag">TagPose · step through</span>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <Segmented
-          legend="Choose a stage"
-          name={`${uid}-stage`}
-          options={STAGES}
-          value={stage}
-          onChange={(s) => {
-            setStage(s);
-            if (s !== "drive") reset(offset, camera);
-          }}
+          legend="Choose a section"
+          name={`${uid}-section`}
+          options={SECTIONS}
+          value={section}
+          onChange={(s) => goTo(s, 0)}
         />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() =>
+              step > 0
+                ? goTo(section, step - 1)
+                : section === "drive" && goTo("calibrate", 3)
+            }
+            disabled={section === "calibrate" && step === 0}
+            aria-label="Previous step"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+          </button>
+          <span
+            className="micro tabular-nums"
+            aria-live="polite"
+            style={{ minWidth: "7ch", textAlign: "center" }}
+          >
+            {step + 1} of {steps.length}
+          </span>
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() =>
+              step < last
+                ? goTo(section, step + 1)
+                : section === "calibrate" && goTo("drive", 0)
+            }
+            disabled={driving}
+            aria-label="Next step"
+          >
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
       </div>
 
-      {stage === "drive" && (
+      <div className="mb-2 font-mono text-note font-semibold">
+        {step + 1}. {steps[step]}
+      </div>
+
+      {driving && (
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <Segmented
             legend="What the camera sees"
@@ -628,266 +839,245 @@ export default function TagPoseExplainer() {
         </div>
       )}
 
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`Top view of the carpet in front of tag 26. ${
-          stage === "calibrate"
-            ? "The robot is parked on the place it scores from."
-            : stage === "drive"
-              ? "The robot drives toward the place it scores from."
-              : "The robot is out on the carpet, with tagSays, odometrySays, goal and spot drawn."
-        }`}
-        className="block h-auto w-full"
-        style={{
-          background: "var(--bg)",
-          border: "1px solid var(--rule)",
-          borderRadius: 3,
-        }}
-      >
-        <defs>
-          {[
-            [accentHead, "var(--accent)"],
-            [plainHead, "var(--tx2)"],
-          ].map(([id, color]) => (
-            <marker
-              key={id}
-              id={id}
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="4"
-              markerHeight="4"
-              orient="auto-start-reverse"
-            >
-              <path d="M0,0 L10,5 L0,10 z" fill={color} />
-            </marker>
-          ))}
-        </defs>
-
-        {/* The wall, the tag where it really is, and where the drawing puts it. */}
-        <rect
-          x={sx(WALL_X)}
-          y={0}
-          width={W - sx(WALL_X)}
-          height={H}
-          fill="var(--bg3)"
-        />
-        <line
-          x1={sx(WALL_X)}
-          y1={0}
-          x2={sx(WALL_X)}
-          y2={H}
-          stroke="var(--tx3)"
-          strokeWidth={2}
-        />
-        {offsetCm !== 0 && (
-          <rect
-            x={sx(WALL_X) - 4}
-            y={sy(TAG_Y - offset) - 16}
-            width={12}
-            height={32}
-            fill="none"
-            stroke="var(--tx3)"
-            strokeWidth={1.5}
-            strokeDasharray="3 3"
-          />
-        )}
-        <rect
-          x={sx(WALL_X) - 4}
-          y={sy(TAG_Y) - 16}
-          width={12}
-          height={32}
-          fill="var(--tx)"
-        />
-        <text
-          x={sx(WALL_X) + 14}
-          y={sy(TAG_Y) - 22}
-          textAnchor="middle"
-          fontSize={18}
-          fontWeight={700}
-          fontFamily="var(--font-mono)"
-          fill="var(--tx)"
-          style={HALO}
+      <Scale.Provider value={cal ? ZOOM : 1}>
+        <svg
+          viewBox={
+            cal ? `${sx(ZOOM_X0)} 0 ${W * ZOOM} ${H * ZOOM}` : `0 0 ${W} ${H}`
+          }
+          role="img"
+          aria-label={`Top view of the carpet in front of tags 26 and 25. Step ${step + 1}: ${steps[step]}.`}
+          className="block h-auto w-full"
+          style={{
+            background: "var(--bg)",
+            border: "1px solid var(--rule)",
+            borderRadius: 3,
+          }}
         >
-          26
-        </text>
-        {stage === "calibrate" && offsetCm !== 0 && (
-          <Label
-            at={{ x: WALL_X, y: TAG_Y - offset }}
-            dx={-10}
-            dy={offset > 0 ? 34 : -24}
-            anchor="end"
-            color="var(--tx3)"
-          >
-            drawing
-          </Label>
-        )}
+          <defs>
+            {[
+              [accentHead, "var(--accent)"],
+              [plainHead, "var(--tx2)"],
+            ].map(([id, color]) => (
+              <marker
+                key={id}
+                id={id}
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="4"
+                markerHeight="4"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L10,5 L0,10 z" fill={color} />
+              </marker>
+            ))}
+          </defs>
 
-        {/* Where the robot has driven this run. */}
-        {stage === "drive" && sim.trail.length > 1 && (
-          <polyline
-            points={sim.trail.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")}
-            fill="none"
-            stroke="var(--tx3)"
-            strokeWidth={1.5}
-            strokeDasharray="2 4"
+          {/* The wall and its two tags. Tag 26's outline is the field drawing. */}
+          <rect
+            x={sx(WALL_X)}
+            y={0}
+            width={W - sx(WALL_X)}
+            height={H}
+            fill="var(--bg3)"
           />
-        )}
+          <line
+            x1={sx(WALL_X)}
+            y1={0}
+            x2={sx(WALL_X)}
+            y2={H}
+            stroke="var(--tx3)"
+            strokeWidth={2}
+          />
+          <Tag
+            y={TAG_Y}
+            drawnY={offsetCm === 0 ? null : TAG_Y - offset}
+            id="26"
+          />
+          <Tag y={OTHER_TAG_Y} drawnY={null} id="25" />
 
-        {/* The real robot. Nothing in the code ever sees this one. */}
-        <Robot
-          pose={stage === "calibrate" ? PLACE : truth}
-          stroke="var(--tx2)"
-          fill="var(--bg3)"
-          width={1.5}
-        />
+          {cal ? (
+            <>
+              {showSpot && <Robot pose={spot} look="spot" />}
+              {showTag && <Robot pose={spot} look="tag" />}
+              {showField && (
+                <Robot pose={fieldPose} look="field" faded={step >= 3} />
+              )}
+              <Robot pose={PLACE} look="robot" faded={step >= 1} />
 
-        {stage === "calibrate" ? (
-          <>
-            <Marker pose={spot} color="var(--accent)" filled />
-            <Label at={PLACE} dx={0} dy={-42} anchor="middle">
-              robot, parked
-            </Label>
-            <Label
-              at={spot}
-              dx={-14}
-              dy={offset >= 0 ? 26 : -16}
-              anchor="end"
-              color="var(--accent)"
-            >
-              spot
-            </Label>
-          </>
-        ) : (
-          <>
-            {/* Arrows under everything, labels over everything. */}
-            {stage === "step1" && goal && (
-              <>
+              <Label at={PLACE} side="left">
+                robot
+              </Label>
+              {showField && (
+                <Label at={fieldPose} side="above">
+                  Drivetrain/Pose
+                </Label>
+              )}
+              {(showTag || showSpot) && (
+                <Label
+                  at={tagLow ? spot : PLACE}
+                  side="below"
+                  color="var(--accent)"
+                >
+                  {showSpot ? "spot" : "PoseFromTag26"}
+                </Label>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Arrows under the robots. Earlier steps fade back. */}
+              {step >= 1 && !driving && (
                 <Arrow
                   from={tagSays}
                   to={spot}
                   color="var(--accent)"
                   marker={accentHead}
+                  faded={step > 2}
                 />
+              )}
+              {step >= 2 && !driving && goal && (
                 <Arrow
                   from={odometrySays}
                   to={goal}
                   color="var(--accent)"
                   marker={accentHead}
                   dash="8 5"
+                  faded={step > 2}
                 />
-              </>
-            )}
-            {stage === "step2" && goal && (
-              <>
+              )}
+              {step >= 3 && !driving && goal && (
                 <Arrow
                   from={goal}
                   to={odometrySays}
                   color="var(--tx2)"
                   marker={plainHead}
+                  faded={step > 4}
                 />
+              )}
+              {step >= 4 && !driving && (
                 <Arrow
                   from={spot}
                   to={returned}
                   color="var(--tx2)"
                   marker={plainHead}
                   dash="8 5"
+                  faded={step > 4}
                 />
-              </>
-            )}
+              )}
+              {step === 5 && (
+                <Arrow
+                  from={returned}
+                  to={spot}
+                  color="var(--accent)"
+                  marker={accentHead}
+                  width={5}
+                />
+              )}
+              {driving && sim.trail.length > 1 && (
+                <polyline
+                  points={sim.trail
+                    .map((p) => `${sx(p.x)},${sy(p.y)}`)
+                    .join(" ")}
+                  fill="none"
+                  stroke="var(--tx3)"
+                  strokeWidth={1.5}
+                  strokeDasharray="2 4"
+                />
+              )}
 
-            <Robot pose={odometrySays} stroke="var(--tx2)" dash="6 4" />
-            {tagSeenNow && <Robot pose={tagSays} stroke="var(--accent)" />}
-            <Marker pose={spot} color="var(--accent)" filled />
-            {goal && <Marker pose={goal} color="var(--tx)" />}
+              <Robot pose={spot} look="spot" />
+              {showGoal && goal && <Robot pose={goal} look="goal" />}
+              <Robot pose={truth} look="robot" />
+              <Robot pose={odometrySays} look="field" />
+              {showTag && <Robot pose={tagSays} look="tag" />}
+              {step >= 4 && <Robot pose={returned} look="bline" />}
 
-            <Label
-              at={spot}
-              dx={0}
-              dy={34}
-              anchor="middle"
-              color="var(--accent)"
-            >
-              spot
-            </Label>
-            {goal && (
-              <Label at={goal} dx={14} dy={-12}>
-                goal
-              </Label>
-            )}
-            {stage !== "drive" && (
-              <Label at={odometrySays} dx={0} dy={-46} anchor="middle">
-                odometrySays
-              </Label>
-            )}
-            {showSteps && (
-              <Label at={tagSays} dx={-30} dy={58} color="var(--accent)">
-                {stage === "step2" ? "tagSays = get()" : "tagSays"}
-              </Label>
-            )}
-            {stage === "step1" && (
-              <Label
-                at={{
-                  x: (tagSays.x + spot.x) / 2,
-                  y: (tagSays.y + spot.y) / 2,
-                }}
-                dx={14}
-                dy={30}
-                color="var(--accent)"
-              >
-                robotToSpot
-              </Label>
-            )}
-            {stage === "step2" && goal && (
-              <Label
-                at={goal}
-                dx={-14}
-                dy={-12}
-                anchor="end"
-                color="var(--tx2)"
-              >
-                goalToRobot
-              </Label>
-            )}
-
-            {stage === "drive" && (
-              <Robot
-                pose={returned}
-                stroke="var(--accent)"
-                dash="2 4"
-                width={2.5}
-              />
-            )}
-          </>
-        )}
-      </svg>
+              {!driving && (
+                <>
+                  <Label at={spot} side="below" color="var(--accent)">
+                    spot
+                  </Label>
+                  <Label at={odometrySays} side="above">
+                    odometrySays
+                  </Label>
+                  <Label
+                    at={tagSays}
+                    side="below"
+                    color="var(--accent)"
+                    nudge={step >= 4 ? 44 : 0}
+                  >
+                    {step >= 4 ? "tagSays = get()" : "tagSays"}
+                  </Label>
+                  {showGoal && goal && (
+                    <Label at={goal} side="left">
+                      goal
+                    </Label>
+                  )}
+                  {step === 1 && (
+                    <TextAt
+                      at={{
+                        x: (tagSays.x + spot.x) / 2,
+                        y: (tagSays.y + spot.y) / 2,
+                      }}
+                      anchor="middle"
+                      dy={36}
+                      color="var(--accent)"
+                    >
+                      robotToSpot
+                    </TextAt>
+                  )}
+                  {step === 3 && goal && (
+                    <TextAt
+                      at={{
+                        x: 0.3 * odometrySays.x + 0.7 * goal.x,
+                        y: 0.3 * odometrySays.y + 0.7 * goal.y,
+                      }}
+                      anchor="end"
+                      dx={-6}
+                      dy={-12}
+                      color="var(--tx2)"
+                    >
+                      goalToRobot
+                    </TextAt>
+                  )}
+                </>
+              )}
+              {driving && (
+                <Label at={spot} side="below" color="var(--accent)">
+                  spot
+                </Label>
+              )}
+            </>
+          )}
+        </svg>
+      </Scale.Provider>
 
       {/* The key, in the same strokes as the picture. */}
       <div
         className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-micro"
         style={{ color: "var(--tx2)" }}
       >
-        <KeyItem swatch={<Swatch fill="var(--bg3)" stroke="var(--tx2)" />}>
-          robot
-        </KeyItem>
-        {stage !== "calibrate" && (
-          <>
-            <KeyItem swatch={<Swatch stroke="var(--accent)" />}>
-              tagSays
-            </KeyItem>
-            <KeyItem swatch={<Swatch stroke="var(--tx2)" dash="4 3" />}>
-              odometrySays
-            </KeyItem>
-            <KeyItem swatch={<Dot color="var(--tx)" />}>goal</KeyItem>
-          </>
-        )}
-        <KeyItem swatch={<Dot color="var(--accent)" filled />}>spot</KeyItem>
-        {stage === "drive" && (
-          <KeyItem swatch={<Swatch stroke="var(--accent)" dash="2 3" />}>
-            get(), handed to BLine
-          </KeyItem>
-        )}
+        {key.map((k) => (
+          <span
+            key={k.look}
+            className="inline-flex items-center gap-1.5 font-mono"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+              <rect
+                x="1.5"
+                y="1.5"
+                width="11"
+                height="11"
+                rx="1.5"
+                fill={LOOK[k.look].fill}
+                stroke={LOOK[k.look].stroke}
+                strokeWidth="1.5"
+                strokeDasharray={LOOK[k.look].dash ? "2.5 1.5" : undefined}
+              />
+            </svg>
+            {k.name}
+          </span>
+        ))}
       </div>
 
       <p
@@ -914,8 +1104,8 @@ export default function TagPoseExplainer() {
         <input
           id={`${uid}-offset`}
           type="range"
-          min={-25}
-          max={25}
+          min={-20}
+          max={20}
           step={1}
           value={offsetCm}
           onChange={(e) => chooseOffset(parseInt(e.target.value, 10))}
@@ -923,7 +1113,7 @@ export default function TagPoseExplainer() {
           aria-valuetext={`${offsetCm} centimeters`}
           style={
             {
-              ["--slider-fill" as string]: `${((offsetCm + 25) / 50) * 100}%`,
+              ["--slider-fill" as string]: `${((offsetCm + 20) / 40) * 100}%`,
             } as React.CSSProperties
           }
         />
@@ -932,61 +1122,5 @@ export default function TagPoseExplainer() {
         </span>
       </div>
     </section>
-  );
-}
-
-function KeyItem({
-  swatch,
-  children,
-}: {
-  swatch: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1.5 font-mono">
-      {swatch}
-      {children}
-    </span>
-  );
-}
-
-function Swatch({
-  stroke,
-  fill = "none",
-  dash,
-}: {
-  stroke: string;
-  fill?: string;
-  dash?: string;
-}) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-      <rect
-        x="1.5"
-        y="1.5"
-        width="11"
-        height="11"
-        rx="1.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth="1.5"
-        strokeDasharray={dash}
-      />
-    </svg>
-  );
-}
-
-function Dot({ color, filled }: { color: string; filled?: boolean }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-      <circle
-        cx="7"
-        cy="7"
-        r="4.5"
-        fill={filled ? color : "none"}
-        stroke={color}
-        strokeWidth="1.5"
-      />
-    </svg>
   );
 }
