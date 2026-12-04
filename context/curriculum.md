@@ -158,6 +158,27 @@ to Point call with a tag-frame pose supplier, anchored to odometry between
 frames. `7-InlineCommands` stays deleted. Don't bring back a camera-space
 control loop.
 
+**December 2026, owner's design: one tag is the source of truth, calibrated
+per tag, no flip.** The tag-frame version (a `Sighting` record,
+`samplePoseAt`, a `CoordinateSystem` conversion of target space) was too
+much for a beginner. Two versions were built and dropped the same day: tag
+pose from `Field.getTagPose` plus an offset (trusts the drawing), and a
+per-tag map of sightings plus wheel motion (too much state). The owner's
+design: on calibration day, park the robot at each scoring or pickup spot
+and record what that one tag says, per tag, both alliances. `TagPose` keeps
+one value, `goal`, where odometry says the spot is, set to odometry pose plus
+`spot.minus(tagSays)` whenever the tag is seen, and hands BLine the pose
+`spot.plus(getPose().minus(goal))` toward a fixed one-waypoint path to
+`spot`, no flip. One smooth drive, corrected every loop. Also dropped that
+day: a coroutine that drove, stopped and looked again (stop-and-go), and an
+upstream BLine endpoint supplier (BLine fixes the path at start and reads the
+pose every loop, so a pose supplier is the native shape; no BLine change).
+No Limelight ID filter: a for loop picks the tag. No enum or record for the
+tag/spot pairs: each binding passes both. Per-tag MegaTag1, not MT2, so a
+calibration-day gyro and a match gyro cannot disagree. Ambiguity gate at
+0.7, owner's call that one condition is worth it. Don't bring back the tag
+frame or a flip on this command.
+
 **There is no `/advanced-drive-to-point`.** Profiled Drive to Point was
 retired in November 2026 when Drive to Point moved onto BLine, which already
 profiles every path. The slug 308s to `/drive-to-point`.
