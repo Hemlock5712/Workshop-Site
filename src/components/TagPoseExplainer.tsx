@@ -657,10 +657,11 @@ export default function TagPoseExplainer() {
       </>,
       <>
         <code>Vision/limelight/PoseFromTag26</code> is where tag 26 alone puts
-        the robot. The two disagree by {disagreeCm} cm and {disagreeDeg}°, so
-        driving to <code>Drivetrain/Pose</code> would stop that far off. With
-        only tag 26 in view they can agree, but tag 25 or any other tag pulls
-        the field pose, and vision can only correct it so much. {mountNote}
+        the robot. Right now the two disagree by {disagreeCm} cm and{" "}
+        {disagreeDeg}°, so steering to this spot on the field pose would stop
+        about that far off, and the gap changes as tags come and go. With only
+        tag 26 in view they can agree, but tag 25 or any other tag pulls the
+        field pose, and vision can only correct it so much. {mountNote}
       </>,
       <>
         Type <code>PoseFromTag26</code> into the binding as <code>spot</code>,

@@ -103,15 +103,19 @@ export default function AlignToTag() {
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
-          highlightLines={[5, 6, 7, 8, 9]}
+          highlightLines={[5, 6, 7, 8, 9, 10, 11, 12, 13]}
           code={`public class Vision {
   // ... everything up to addFrame, unchanged
 
   private void addFrame(Limelight camera, LimelightResults frame) {
-    // Under the camera's name, so two cameras that see the same tag each keep their own answer.
+    // Each tag's own answer, for recording spots on calibration day. Under the camera's name, so
+    // two cameras that see the same tag each keep their own answer. Only answers TagPose would
+    // trust, so a flipped or unplaced reading is never written down as a spot.
     TelemetryTable cameraTable = Telemetry.getTable("Vision").getTable(camera.getName());
     for (FiducialTarget tag : frame.fiducialTargets) {
-      cameraTable.log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
+      if (tag.fielded && tag.ambiguity < 0.7) {
+        cameraTable.log("PoseFromTag" + tag.fiducialId, tag.getRobotPose_FieldSpace().toPose2d());
+      }
     }
 
     // ... the rest of addFrame, unchanged
@@ -274,7 +278,9 @@ export default function AlignToTag() {
           </li>
           <li>
             Read <code>Vision/limelight/PoseFromTag26</code> in AdvantageScope
-            or Elastic: X, Y and the heading in degrees.
+            or Elastic: X, Y and the heading in degrees. Watch it for a few
+            seconds first. It should be updating and hold steady to within a
+            centimeter.
           </li>
           <li>
             Type them into a binding in <code>TeleopOpMode</code>. Use{" "}
