@@ -533,10 +533,10 @@ export default function TagPoseExplainer() {
 
   // The loop reads these through refs, so the camera toggle works mid-drive.
   const simRef = useRef(sim);
-  const live = useRef({ offset, camera });
+  const live = useRef({ offset, camera, reduced });
   useEffect(() => {
-    live.current = { offset, camera };
-  }, [offset, camera]);
+    live.current = { offset, camera, reduced };
+  }, [offset, camera, reduced]);
 
   const commit = (s: Sim) => {
     simRef.current = s;
@@ -573,6 +573,13 @@ export default function TagPoseExplainer() {
       carry += Math.min(0.1, (now - last) / 1000);
       last = now;
       let next = simRef.current;
+      // Reduced motion switched on mid-drive: jump to the end instead of animating.
+      if (live.current.reduced) {
+        for (let i = 0; i < 1000 && !next.done; i++) {
+          next = stepSim(next, live.current.offset, live.current.camera);
+        }
+        carry = 0;
+      }
       while (carry >= DT) {
         next = stepSim(next, live.current.offset, live.current.camera);
         carry -= DT;

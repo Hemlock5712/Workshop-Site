@@ -24,8 +24,16 @@ const linkStyle =
  *
  * `Vision` logs every tag's own answer as `Vision/<camera>/PoseFromTag<id>` for
  * calibration day. `TagPose` makes its own `Limelight` for the camera and
- * reads `getLatestResults()`, which peeks (`getAtomic`) and does not drain the
- * queue `Vision` reads, so no frame list or `Optional` is needed. It takes
+ * reads `readResultsQueue()`. Each `Limelight` has its own NetworkTables
+ * subscriber (queue of 20), so this does not take frames from `Vision`, and
+ * each picture sets the goal once. It used `getLatestResults()` until
+ * CodeRabbit (PR #156) showed that a repeated cached frame makes `get()` return
+ * that frame's `tagSays` every loop, so the pose froze between pictures and
+ * after a disconnect while BLine kept driving. `alignToTag` wraps the path in
+ * `Command.noRequirements` and calls `forget()` first, because `TeleopOpMode`
+ * builds the command once and a goal kept from an earlier press would drive
+ * with the tag hidden. Sim-checked: with no camera, a press ends at once and
+ * the robot stays put. It takes
  * `getRobotPose_FieldSpace()` for its tag
  * (per-tag MegaTag1, `t6r_fs`, no gyro), only when `fielded` (an unplaced tag
  * reads as an all-zero pose) and ambiguity is under 0.7 (Limelight's
@@ -144,7 +152,7 @@ export default function AlignToTag() {
   private Pose2d goal = null;
 
   public TagPose(String cameraName, CommandSwerveDrivetrain drivetrain, int tagId, Pose2d spot) {
-    // A second reader for the same camera. It only peeks at the newest picture, so Vision still
+    // A second reader for the same camera. It keeps its own list of new pictures, so Vision still
     // gets every frame.
     this.camera = new Limelight(cameraName);
     this.drivetrain = drivetrain;
@@ -152,17 +160,26 @@ export default function AlignToTag() {
     this.spot = spot;
   }
 
+  /** Forgets the goal, so the next drive waits for a new sighting of the tag. */
+  public void forget() {
+    goal = null;
+  }
+
   public Pose2d get() {
     Pose2d odometrySays = drivetrain.getPose();
-    for (FiducialTarget tag : camera.getLatestResults().fiducialTargets) {
-      // Only our tag. Skip it if Limelight could not place it (its pose is all zeros) or saw it at
-      // an angle where its answer may be flipped. Above 0.7 ambiguity is not reliable.
-      if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
-        Pose2d tagSays = tag.getRobotPose_FieldSpace().toPose2d();
-        // How far the spot is from where the tag says we are.
-        Transform2d robotToSpot = spot.minus(tagSays);
-        // Go that same distance from where odometry says we are. That is the spot, by odometry.
-        goal = odometrySays.plus(robotToSpot);
+    // Only the pictures that came in since the last call. Each one is used once, so between
+    // pictures the goal holds still and the wheels move the robot toward it.
+    for (LimelightResults frame : camera.readResultsQueue()) {
+      for (FiducialTarget tag : frame.fiducialTargets) {
+        // Only our tag. Skip it if Limelight could not place it (its pose is all zeros) or saw it
+        // at an angle where its answer may be flipped. Above 0.7 ambiguity is not reliable.
+        if (tag.fiducialId == tagId && tag.fielded && tag.ambiguity < 0.7) {
+          Pose2d tagSays = tag.getRobotPose_FieldSpace().toPose2d();
+          // How far the spot is from where the tag says we are.
+          Transform2d robotToSpot = spot.minus(tagSays);
+          // Go that same distance from where odometry says we are. That is the spot, by odometry.
+          goal = odometrySays.plus(robotToSpot);
+        }
       }
     }
     if (goal == null) {
@@ -183,9 +200,10 @@ export default function AlignToTag() {
           robot the rest of the way.
         </p>
         <p>
-          If the camera never sees the tag, the robot does not move. Get close
-          first with Drive to Point or a path, stop where the camera faces the
-          tag, and then hold the button.
+          Each press of the button starts fresh. If the camera has not seen the
+          tag since you pressed it, the robot does not move. Get close first
+          with Drive to Point or a path, stop where the camera faces the tag,
+          and then hold the button.
         </p>
 
         <TagPoseExplainer />
@@ -193,7 +211,8 @@ export default function AlignToTag() {
           Now add <code>alignToTag</code> to{" "}
           <code>CommandSwerveDrivetrain</code>, under <code>driveToPoint</code>.
           It is the same kind of path as Drive to Point, but BLine reads the
-          robot&apos;s pose from <code>TagPose</code>. The gains are the ones
+          robot&apos;s pose from <code>TagPose</code>. A short routine around
+          the path forgets the old goal at each press. The gains are the ones
           from{" "}
           <Link href="/bline#builder" className={linkStyle}>
             BLine Paths
@@ -205,26 +224,37 @@ export default function AlignToTag() {
           language="java"
           filename="src/main/java/first/robot/mechanisms/CommandSwerveDrivetrain.java"
           highlightLines={[
-            4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+            4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22,
+            23, 24, 25, 26, 27, 28, 29,
           ]}
           code={`public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Mechanism {
   // ... everything up to driveToPoint, unchanged
 
-  public FollowPath alignToTag(String cameraName, int tagId, Pose2d spot) {
+  public Command alignToTag(String cameraName, int tagId, Pose2d spot) {
     TagPose tagPose = new TagPose(cameraName, this, tagId, spot);
-    return new FollowPath.Builder(
-            DriveType.SWERVE,
-            this,
-            () -> tagPose.get(), // where the robot is, by the tag
-            pose -> {}, // never reset odometry to a pose measured by one tag
-            () -> getRobotVelocity(),
-            velocities -> driveRobotRelative(velocities),
-            new PIDController(2.0, 0.0, 0.0),
-            new PIDController(3.0, 0.0, 0.0),
-            new PIDController(0.2, 0.0, 0.0))
-        // The spot was recorded at this exact tag, so it is already right on either alliance.
-        .withShouldFlip(() -> false)
-        .build(new Path(new Path.Waypoint(spot)));
+    FollowPath drive =
+        new FollowPath.Builder(
+                DriveType.SWERVE,
+                this,
+                () -> tagPose.get(), // where the robot is, by the tag
+                pose -> {}, // never reset odometry to a pose measured by one tag
+                () -> getRobotVelocity(),
+                velocities -> driveRobotRelative(velocities),
+                new PIDController(2.0, 0.0, 0.0),
+                new PIDController(3.0, 0.0, 0.0),
+                new PIDController(0.2, 0.0, 0.0))
+            // The spot was recorded at this exact tag, so it is already right on either alliance.
+            .withShouldFlip(() -> false)
+            .build(new Path(new Path.Waypoint(spot)));
+
+    // The path command claims the drivetrain while it drives, so this routine claims nothing.
+    return Command.noRequirements(
+            coroutine -> {
+              // Every press starts fresh, so the robot never drives on an old sighting.
+              tagPose.forget();
+              coroutine.await(drive);
+            })
+        .named("alignToTag");
   }
 
   // ... the rest, unchanged
