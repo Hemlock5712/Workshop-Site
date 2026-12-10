@@ -58,8 +58,9 @@ export default function ProjectSetup() {
     >
       <p>
         You generate a Commands v3 robot project with the WPILib New Project
-        Creator, make two small edits, and add Phoenix 6. The build at the end
-        proves Java, Gradle and the vendor libraries all work.
+        Creator and make two small edits. Then you add Phoenix 6, CTRE&apos;s
+        library for its motors and sensors. The build at the end proves all the
+        tools work together.
       </p>
 
       <PairedLesson kind="tuner" to="/hardware" />
@@ -277,9 +278,10 @@ public class MyTeleop implements OpMode {
         </p>
         {/* step-8.png showed the CommandsV2 swap. Re-capture, then restore. */}
         <p>
-          Changing a dependency starts a build on its own. Leave it alone. The
-          first one downloads Gradle and the vendor libraries, so it is slow.
-          Gradle caches them in your home folder, so later builds are faster.
+          Adding a library starts a build on its own. Leave it alone. The first
+          build downloads Gradle, the tool that builds your code, along with the
+          libraries, so it is slow. They are saved on your laptop, so later
+          builds are faster.
         </p>
         <p>
           A build that stops on <code>Could not resolve</code> could not reach a

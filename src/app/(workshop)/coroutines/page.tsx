@@ -76,14 +76,16 @@ export default function Coroutines() {
       time="15 minutes"
     >
       <p>
-        A coroutine is a routine written as ordinary Java, read top to bottom,
-        that can pause on a line and carry on from there. This lesson writes
-        three for buttons, then one for autonomous.
+        A routine is a list of steps the robot does in order: raise the arm,
+        wait until it gets there, then spin up the flywheel. A coroutine lets
+        you write those steps as ordinary Java, read top to bottom. It can pause
+        on a line, such as a wait, and carry on from there on a later loop. This
+        lesson writes three routines for buttons, then one for autonomous.
       </p>
 
       <LessonSection id="core-calls" title="The core calls">
         <p>
-          A coroutine body takes one argument, an object called{" "}
+          Every routine is handed one object to work with, called{" "}
           <code>coroutine</code>. Four calls on it build every routine in this
           course.
         </p>
@@ -238,18 +240,14 @@ public class MyTeleop implements OpMode {
             Y is held. Letting go cancels it, and everything it forked.
           </li>
           <li>
-            <code>Command.noRequirements(...)</code> turns a coroutine into a
-            command. Inside a mechanism you build commands with{" "}
-            <code>runRepeatedly</code>, which claims that mechanism. Outside a
-            mechanism you use <code>Command.noRequirements</code>. The routine
-            claims nothing itself, and each command it forks claims its own
-            mechanism for as long as it runs.
+            <code>Command.noRequirements(...)</code> turns the routine into a
+            command. The routine claims no mechanism itself. Each command it
+            forks claims its own mechanism while it runs.
           </li>
           <li>
-            <code>.named(&quot;Raise And Lower&quot;)</code> is required.{" "}
-            <code>noRequirements</code> hands back a builder, and it only
-            becomes a <code>Command</code> once it has a name. The name is what
-            the scheduler shows while it runs.
+            <code>.named(&quot;Raise And Lower&quot;)</code> is required. The
+            code does not build without a name, and the name is what the
+            scheduler shows while the routine runs.
           </li>
           <li>
             <code>raiseAndLower</code> is the routine itself. The scheduler
@@ -484,9 +482,9 @@ public class MyTeleop implements OpMode {
           mechanisms: raise the arm, spin up, shoot.
         </p>
         <p>
-          The diff adds one file:{" "}
+          This adds one new file,{" "}
           <code>src/main/java/first/robot/opmode/RaiseAndShootOpMode.java</code>
-          . Four steps.
+          , in four steps.
         </p>
 
         <h3 className="display m-0 text-aside">Step 1: The empty shell</h3>
@@ -547,9 +545,8 @@ coroutine.fork(robot.arm.vertical());`}
         <h3 className="display m-0 text-aside">Step 3: Wait, with a limit</h3>
 
         <p>
-          Add <code>import static org.wpilib.units.Units.Seconds;</code> first.
-          Every build runs Spotless, which strips an import no line uses yet, so
-          add it again if it vanishes.
+          Add <code>import static org.wpilib.units.Units.Seconds;</code> at the
+          top of the file first.
         </p>
 
         <CodeBlock
@@ -566,8 +563,8 @@ if (armResult.timedOut()) {
         <p>
           <code>waitUntil</code> returns a <code>WaitResult</code>, kept here in{" "}
           <code>armResult</code>, and <code>.timedOut()</code> tells you which
-          ending you got. Ignore it and the routine carries on as if the arm had
-          arrived.
+          ending you got: the arm arrived, or time ran out. Skip the check and
+          the routine carries on as if the arm had arrived.
         </p>
 
         <h3 className="display m-0 text-aside">
@@ -709,26 +706,6 @@ coroutine.fork(robot.flywheel.stop());`}
           total={2.8}
           endNote="The routine ends. The arm holds on its latched request, and the flywheel coasts down from the zero stop() sent."
         />
-        <Box variant="concept" title="House rules">
-          <ul className="ml-5 list-disc space-y-2">
-            <li>
-              <strong>A routine</strong> is{" "}
-              <code>
-                Command.noRequirements(coroutine -&gt; body(coroutine))
-              </code>{" "}
-              with <code>.named(...)</code>. The body is a private method, so a{" "}
-              <code>return</code> plainly leaves the routine.
-            </li>
-            <li>
-              <strong>Every wait in an autonomous has a time limit.</strong>
-            </li>
-            <li>
-              <strong>Every exit stops the flywheel</strong> once it has
-              started. The arm needs no stop, because its last position request
-              holds it.
-            </li>
-          </ul>
-        </Box>
       </LessonSection>
 
       <LessonSection id="check-your-work" title="Check your work">

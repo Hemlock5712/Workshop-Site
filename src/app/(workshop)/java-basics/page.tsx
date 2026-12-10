@@ -160,19 +160,20 @@ export default function JavaBasics() {
               <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
                 <td className="px-3 py-2">lambda</td>
                 <td className="px-3 py-2">
-                  Code written down and handed over rather than run.{" "}
+                  A piece of code saved to run later instead of right now.{" "}
                   <code>() -&gt; setVoltage(3.0)</code> is one, and{" "}
                   <code>() -&gt; stopMotor()</code> is another. The{" "}
-                  <code>() -&gt;</code> is what makes it a parcel instead of a
-                  call.
+                  <code>() -&gt;</code> in front is what saves it for later.
                 </td>
               </tr>
               <tr>
                 <td className="px-3 py-2">the dot</td>
                 <td className="px-3 py-2">
                   <code>a.b()</code> means &quot;on the thing <code>a</code>,
-                  call <code>b</code>&quot;. What you may type after a dot
-                  depends on the type in front of it.
+                  call <code>b</code>&quot;. <code>motor.stopMotor()</code>{" "}
+                  means &quot;on the motor, call stopMotor&quot;. The type of
+                  the thing in front of the dot decides which methods you can
+                  call after it.
                 </td>
               </tr>
             </tbody>
@@ -187,11 +188,10 @@ export default function JavaBasics() {
         <p>
           Another word you will see is <code>implements</code>. Writing{" "}
           <code>public class Arm implements Mechanism</code> gives{" "}
-          <code>Arm</code> everything <code>Mechanism</code> can do.{" "}
-          <code>Mechanism</code> has a method called{" "}
-          <code>runRepeatedly(...)</code>, for instance. Look through{" "}
-          <code>Arm.java</code> and you will not find that method written
-          anywhere. You can call it anyway.
+          <code>Arm</code> everything <code>Mechanism</code> can do. For
+          example, <code>Mechanism</code> has a method called{" "}
+          <code>runRepeatedly(...)</code>. You will not find it written anywhere
+          in <code>Arm.java</code>, but you can still call it.
         </p>
 
         <CodeBlock

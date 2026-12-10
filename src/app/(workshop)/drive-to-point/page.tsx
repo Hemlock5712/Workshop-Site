@@ -71,11 +71,11 @@ export default function DriveToPoint() {
           <Link href="/swerve-basics" className={linkStyle}>
             Swerve Basics
           </Link>
-          , a pose is a position on the field made of a translation and a
-          rotation. We will be picking a <code>Pose2d</code> as our target
-          position on the field. The robot thinks it has arrived when{" "}
-          <code>getPose()</code> reads our target pose, and odometry alone
-          drifts.{" "}
+          , a pose is where the robot is on the field, X and Y, plus which way
+          it faces. The target is a <code>Pose2d</code>. The robot decides it
+          has arrived when its own estimate, <code>getPose()</code>, matches the
+          target. That estimate comes from odometry, which counts wheel turns,
+          and it drifts a little over time.{" "}
           <strong>
             Expect the robot to stop a little off the spot. The Vision workshop
             corrects that drift with a camera.
@@ -154,8 +154,8 @@ public class TeleopOpMode extends PeriodicOpMode {
 
         <p>
           <code>whileTrue</code> cancels the command when the button is
-          released. While it runs, the path command owns the drivetrain, so the
-          joystick default waits. Once the robot arrives the command ends, and
+          released. While it runs, the path command has the drivetrain, so
+          joystick driving waits. Once the robot arrives the command ends, and
           the sticks have the drivetrain back even if the button is still down.
         </p>
       </LessonSection>

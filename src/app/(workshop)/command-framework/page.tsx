@@ -1,6 +1,6 @@
 import PageTemplate from "@/components/PageTemplate";
 import FigureGrid from "@/components/lesson/FigureGrid";
-import { MarginNote, Split } from "@/components/lesson/Prose";
+import { Split } from "@/components/lesson/Prose";
 import LessonSection from "@/components/lesson/LessonSection";
 import CodeBlock from "@/components/CodeBlock";
 import Box from "@/components/Box";
@@ -31,6 +31,13 @@ export default function CommandFramework() {
       lede="Robot code is made up of four main parts: triggers, coroutines, commands and mechanisms."
       time="10 minutes"
     >
+      <p>
+        Start with one example. You pull the left trigger on the controller.
+        That trigger starts a command called <code>runFast</code>. The command
+        runs a few lines of code over and over, and those lines push the arm.
+        The arm is a mechanism.
+      </p>
+
       {/* ── the triad ────────────────────────────────────────────────── */}
       <FigureGrid
         items={[
@@ -60,8 +67,9 @@ export default function CommandFramework() {
             term: "Commands",
             body: (
               <>
-                Named actions. A command can require a mechanism, which means it
-                owns it while it runs, or require none.
+                Named actions, like <code>runFast</code>. A command can claim a
+                mechanism, which makes it the only command using that mechanism
+                while it runs.
               </>
             ),
           },
@@ -105,9 +113,8 @@ export default function CommandFramework() {
         />
 
         <p>
-          One call does the whole job. It checks every trigger, starts and
-          cancels commands from what it finds, and runs any background code you
-          register.
+          That one call does the whole job. Every 20 milliseconds it checks each
+          trigger, then starts or cancels commands based on what it finds.
         </p>
       </LessonSection>
 
@@ -117,37 +124,25 @@ export default function CommandFramework() {
         title="Commands in a mechanism"
       >
         <p>
-          We build most commands inside a mechanism. We will also build commands
-          outside one that require no mechanism, such as a command that runs
-          other commands together.
+          Most commands are built inside a mechanism. Take{" "}
+          <code>runFast()</code>, a command inside <code>Arm</code>. While{" "}
+          <code>runFast</code> runs, it <strong>owns</strong> the arm. No other
+          command can drive the arm at the same time, so two commands never
+          fight over one motor.
         </p>
 
         <p>
-          Take <code>runFast()</code>, a command inside <code>Arm</code>. While{" "}
-          <code>runFast</code> runs, it <strong>owns</strong> the arm. This
-          prevents multiple commands from running on the same motor at one time.
-        </p>
-
-        <p>
-          Every command has a priority. By default, a new command takes a
-          mechanism only if its priority is the same or higher than the command
-          already holding it. Every command in this workshop uses the same
-          priority, so the new one always gets to run.
+          Every command in this workshop has the same priority. So if a second
+          command asks for the arm while <code>runFast</code> has it, the newer
+          command wins. The scheduler cancels <code>runFast</code> and starts
+          the new one.
         </p>
 
         <Box variant="concept" title="Canceling is not stopping">
           <p>
-            A mechanism can be given a <strong>default command</strong>, which
-            the scheduler runs whenever nothing else has claimed it. Set one
-            with <code>setDefaultCommand(...)</code> and give it a low priority,
-            so anything can take the mechanism from it. Set none and an
-            unclaimed mechanism has nothing running on it, which sends{" "}
-            <em>nothing at all</em> to the motor.
-          </p>
-          <p className="mt-3">
-            Nothing commanding the motor is not the same as the motor being off.
-            Phoenix keeps applying the last request it was given, so canceling a
-            command does not stop hardware.{" "}
+            When a command is canceled, nothing is sent to the motor. The motor
+            keeps doing the last thing it was told, so canceling a command does
+            not stop the hardware.{" "}
             <a href="/running-program#latched" className="underline">
               Hardware Simulation
             </a>{" "}
@@ -219,10 +214,11 @@ public class MyTeleop implements OpMode {
         />
 
         <p>
-          The bindings live in the <strong>constructor</strong>. The framework
-          builds this class when someone picks Teleop, and throws it away on a
-          mode switch. The bindings go with it, so no binding from auto ever
-          fires during teleop.
+          The bindings live in the <strong>constructor</strong>, the method that
+          runs once when the class is created. The framework creates this class
+          when someone picks Teleop, and throws it away when the mode changes.
+          Its bindings go with it, so a teleop button does nothing in
+          autonomous.
         </p>
       </LessonSection>
 
@@ -233,22 +229,12 @@ public class MyTeleop implements OpMode {
       >
         <p>
           Almost every command in this workshop is built with{" "}
-          <code>runRepeatedly(...)</code>. The body runs every loop. If you have
-          seen a <code>while</code> loop before, this is one. Each pass runs the
-          body, then waits for the next loop, 20 milliseconds later.
+          <code>runRepeatedly(...)</code>. Its code runs once every loop, 50
+          times a second, for as long as the command is running.
         </p>
-        <MarginNote label="Coroutine">
-          <code>runRepeatedly(body)</code> is shorthand. <code>Mechanism</code>{" "}
-          writes it as{" "}
-          <code>
-            {"run(coroutine -> { while (true) { body; coroutine.yield(); } })"}
-          </code>
-          . The <code>coroutine</code> is the command&apos;s own handle, and{" "}
-          <code>yield()</code> is where it waits for the next loop.
-        </MarginNote>
         <p>
-          Nothing inside it decides when to stop, so ending it is somebody
-          else&apos;s job. A trigger can do it. When the button is released,{" "}
+          Nothing inside it decides when to stop, so something else has to end
+          it. A trigger can do that. When the button is released,{" "}
           <code>whileTrue</code> cancels the command. To have something happen
           on the release, add it with <code>whileFalse</code>.
         </p>
@@ -296,12 +282,12 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 0,
             explanation:
-              "That one line is the engine. robotPeriodic() runs 50 times a second, and each call is the pass where the scheduler checks triggers, queues default commands, and gives every running command a turn. Without it, a built command is inert.",
+              "That one line is the engine. robotPeriodic() runs 50 times a second, and each call is the pass where the scheduler checks triggers and gives every running command a turn. Without it, a built command is inert.",
           },
           {
             id: 2,
             question:
-              "One command has the arm. A button fires and a second command that also needs the arm gets scheduled. Both have the ordinary priority. Who ends up with the arm?",
+              "One command has the arm. A button fires and a second command that also needs the arm gets scheduled. Both have the same priority. Who ends up with the arm?",
             options: [
               "Neither: the scheduler drops both and runs the default command",
               "The command that was already running: a mechanism cannot be taken away",
@@ -310,7 +296,7 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 2,
             explanation:
-              "A newcomer only loses if its priority is strictly lower than the running command's. Every command you write has the same priority, so ties go to the newcomer.",
+              "With equal priority, the newer command wins. The scheduler cancels the one that was running, so only one command ever drives the arm.",
           },
           {
             id: 3,
@@ -324,7 +310,7 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 1,
             explanation:
-              "A command built with runRepeatedly has no ending by design, so anything waiting on one waits forever. A routine never waits on the hold itself. It waits on a question about the mechanism, such as isAtTarget(), and Coroutines does that with coroutine.waitUntil(...).",
+              "A command built with runRepeatedly has no ending by design, so anything waiting on one waits forever. So a routine never awaits a runRepeatedly command. It waits on a question about the mechanism, such as isAtTarget(), and Coroutines does that with coroutine.waitUntil(...).",
           },
           {
             id: 4,
@@ -338,7 +324,7 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 3,
             explanation:
-              "Unless you gave the mechanism a default command, an unclaimed mechanism has nothing running on it at all. Nobody zeroes the previous request on the way out, so Phoenix carries on applying it. Canceling a command is not the same as stopping a motor. A separate stop() command exists for that.",
+              "When no command has the mechanism, nothing is running on it at all. Nobody zeroes the previous request on the way out, so Phoenix carries on applying it. Canceling a command is not the same as stopping a motor. A separate stop() command exists for that.",
           },
         ]}
       />

@@ -69,9 +69,9 @@ export default function Hardware() {
             </h3>
             <p className="mb-3 text-[var(--tx2)]">
               A brushless motor with its controller built into the back. The{" "}
-              <GlossaryTerm term="talonfx">TalonFX</GlossaryTerm> inside runs
-              position and velocity loops on the motor itself, a thousand times
-              a second.
+              <GlossaryTerm term="talonfx">TalonFX</GlossaryTerm> inside can
+              hold a position or a speed on its own, checking and correcting a
+              thousand times a second.
             </p>
             <p className="text-[var(--tx2)]">
               Free speed is about 125 rotations per second. It also reports its
@@ -134,7 +134,8 @@ export default function Hardware() {
               </a>
             </h3>
             <p className="mb-3 text-[var(--tx2)]">
-              A USB adapter that gives your devices their own CAN FD bus.
+              A USB adapter that connects your laptop to the CAN bus, the wiring
+              the motors and sensors talk over.
             </p>
             <p className="text-[var(--tx2)]">
               It is also why Workshop 1 needs no robot. The laptop plugs into
