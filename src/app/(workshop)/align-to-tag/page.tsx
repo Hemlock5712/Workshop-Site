@@ -70,26 +70,26 @@ export default function AlignToTag() {
         </>,
       ]}
       branch="swerve-align-to-tag"
-      time="14 minutes"
+      time="13 minutes"
     >
       <p>
-        Drive to Point drives on the field pose, which mixes every tag the
-        camera sees. Tags on a real field are often mounted a little off. The
-        red side is never off in the same way as the blue side.
+        In this lesson we add a new pose on the field, the{" "}
+        <strong>local pose</strong>. Drive to Point used what we will call the{" "}
+        <strong>field pose</strong>. It uses every camera and every tag to work
+        out where the robot is on the field.
       </p>
       <p>
-        So we pick one tag and make it the boss. On calibration day, we park the
-        robot where it scores and write down what that tag says. To drive back,
-        we ask the same tag again. If the tag is 3 cm off, it is 3 cm off both
-        times, and the robot still ends up on the spot.
+        That is a problem when lining up on one exact spot. If any tag or camera
+        is slightly off, the field pose is off too. So we trust one camera and
+        one tag instead. What if that tag is off? On calibration day, we record
+        the spot with that same tag, so its error is already in the spot.
       </p>
 
       <LessonSection id="ask-one-tag" title="Ask one tag">
         <p>
           Each picture from the Limelight lists every tag it saw. For each tag,
-          it also says where the robot is, using that tag alone. Log that answer
-          for every tag in <code>addFrame</code>, so you can read it when you
-          record a spot.
+          it also says where the robot is from that tag. Log that pose in{" "}
+          <code>addFrame</code>, in <code>Vision</code>.
         </p>
 
         <CodeBlock
@@ -113,24 +113,22 @@ export default function AlignToTag() {
 
         <p>
           Each tag lands under the camera&apos;s name, as{" "}
-          <code>Vision/limelight/PoseFromTag26</code> for tag 26. This is the
-          only change to <code>Vision</code>.
+          <code>Vision/limelight/PoseFromTag26</code> for tag 26.
         </p>
       </LessonSection>
 
       <LessonSection id="drive-to-the-spot" title="Drive to the spot">
         <p>
-          BLine needs two things: where the robot is going, and where the robot
-          is now. The spot you recorded never moves, so that is where it goes.
-          For where the robot is now, we ask the tag.
+          Now BLine can line up on the local pose. BLine needs two things: where
+          the robot is going, and where the robot is now. BLine does not support
+          an endpoint that moves, so the endpoint stays fixed. Instead, we work
+          out a new current pose from the field pose.
         </p>
         <p>
           Make a new file, <code>TagPose.java</code>, next to{" "}
-          <code>Vision</code>. It asks the camera for its newest picture and
-          looks for one tag. Other tags are skipped, so they can never move the
-          goal. It remembers one thing: where odometry says the spot is. Then it
-          tells BLine the robot is as far from the spot as odometry says it is
-          from that goal.
+          <code>Vision</code>. It remembers where odometry says the spot is. We
+          use that one tag to see how far off the field pose is, and turn it
+          into a local pose.
         </p>
 
         <CodeBlock
@@ -180,16 +178,14 @@ export default function AlignToTag() {
         />
 
         <p>
-          While the camera sees the tag, the goal updates every picture. If the
-          camera loses the tag, the goal stays where it was, and the wheels
-          carry the robot the rest of the way. The 0.7 ambiguity limit is the
-          same one LimelightLib uses by default for a lone tag.
+          While the camera sees the tag, the goal updates with every picture. If
+          the camera loses the tag, the goal stays put and the wheels carry the
+          robot the rest of the way.
         </p>
         <p>
-          If the camera never sees the tag, the robot does not move. So get
-          close first, with Drive to Point or a path, and stop where the camera
-          faces the tag. Then hold the button. The closer the last sighting is
-          to the spot, the less the wheels have to guess.
+          If the camera never sees the tag, the robot does not move. Get close
+          first with Drive to Point or a path, stop where the camera faces the
+          tag, and then hold the button.
         </p>
 
         <TagPoseExplainer />
@@ -234,14 +230,6 @@ export default function AlignToTag() {
   // ... the rest, unchanged
 }`}
         />
-
-        <Box variant="alert-info" title="No alliance flip">
-          <p>
-            Paths and Drive to Point are drawn for blue and turned around on
-            red. Align to Tag is not. Every spot is recorded at its own tag, so
-            a red tag gets its own red spot.
-          </p>
-        </Box>
       </LessonSection>
 
       <LessonSection id="record-your-spots" title="Record your spots">
@@ -283,10 +271,8 @@ export default function AlignToTag() {
         />
         <p>
           The numbers in the example are a placeholder. Replace them with yours.
-          They may look nothing like <code>Drivetrain/Pose</code>, because
-          Limelight measures from the center of the field. That is fine, since
-          only the difference between two readings is used. Record again at each
-          event, because every field is built a little differently.
+          Record again at each event, because every field is built a little
+          differently.
         </p>
       </LessonSection>
 
@@ -322,11 +308,8 @@ export default function AlignToTag() {
         </Box>
 
         <p>
-          If the heading shrinks as the robot turns left, Limelight is reporting
-          the angles in a different order. Stop and fix that before the robot
-          drives. Near 180 degrees the number jumps from 179 to -179 as it turns
-          left. That jump is fine; only a steady shrink means the order is
-          wrong.
+          If the heading shrinks as the robot turns left, stop and fix the angle
+          order before the robot drives.
         </p>
       </LessonSection>
 

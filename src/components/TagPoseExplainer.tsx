@@ -760,7 +760,7 @@ export default function TagPoseExplainer() {
     >
       <span className="module-tag">TagPose · step through</span>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3">
         <Segmented
           legend="Choose a section"
           name={`${uid}-section`}
@@ -768,76 +768,11 @@ export default function TagPoseExplainer() {
           value={section}
           onChange={(s) => goTo(s, 0)}
         />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() =>
-              step > 0
-                ? goTo(section, step - 1)
-                : section === "drive" && goTo("calibrate", 3)
-            }
-            disabled={section === "calibrate" && step === 0}
-            aria-label="Previous step"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-          </button>
-          <span
-            className="micro tabular-nums"
-            aria-live="polite"
-            style={{ minWidth: "7ch", textAlign: "center" }}
-          >
-            {step + 1} of {steps.length}
-          </span>
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() =>
-              step < last
-                ? goTo(section, step + 1)
-                : section === "calibrate" && goTo("drive", 0)
-            }
-            disabled={driving}
-            aria-label="Next step"
-          >
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
       </div>
 
       <div className="mb-2 font-mono text-note font-semibold">
         {step + 1}. {steps[step]}
       </div>
-
-      {driving && (
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <Segmented
-            legend="What the camera sees"
-            name={`${uid}-camera`}
-            options={CAMERAS}
-            value={camera}
-            onChange={chooseCamera}
-          />
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={run}
-            disabled={running || camera === "never"}
-          >
-            <Play className="h-3 w-3" aria-hidden />
-            Hold X
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => reset(offset, camera)}
-            aria-label="Put the robot back at the start"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden />
-            Reset
-          </button>
-        </div>
-      )}
 
       <Scale.Provider value={cal ? ZOOM : 1}>
         <svg
@@ -1087,6 +1022,75 @@ export default function TagPoseExplainer() {
       >
         {caption}
       </p>
+
+      {/* Under the caption, so the reader finishes the step and the next
+          arrow is right there. */}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() =>
+              step > 0
+                ? goTo(section, step - 1)
+                : section === "drive" && goTo("calibrate", 3)
+            }
+            disabled={section === "calibrate" && step === 0}
+            aria-label="Previous step"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+          </button>
+          <span
+            className="micro tabular-nums"
+            aria-live="polite"
+            style={{ minWidth: "7ch", textAlign: "center" }}
+          >
+            {step + 1} of {steps.length}
+          </span>
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() =>
+              step < last
+                ? goTo(section, step + 1)
+                : section === "calibrate" && goTo("drive", 0)
+            }
+            disabled={driving}
+            aria-label="Next step"
+          >
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
+        {driving && (
+          <>
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={run}
+              disabled={running || camera === "never"}
+            >
+              <Play className="h-3 w-3" aria-hidden />
+              Hold X
+            </button>
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={() => reset(offset, camera)}
+              aria-label="Put the robot back at the start"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden />
+              Reset
+            </button>
+            <Segmented
+              legend="What the camera sees"
+              name={`${uid}-camera`}
+              options={CAMERAS}
+              value={camera}
+              onChange={chooseCamera}
+            />
+          </>
+        )}
+      </div>
 
       <div className="mt-4 flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
