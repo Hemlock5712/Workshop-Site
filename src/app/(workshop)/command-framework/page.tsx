@@ -132,9 +132,10 @@ export default function CommandFramework() {
         </p>
 
         <p>
-          If a second command asks for the arm while <code>runFast</code> has
-          it, the newer command wins. The scheduler cancels <code>runFast</code>{" "}
-          and starts the new one.
+          Every command in this workshop has the same priority. So if a second
+          command asks for the arm while <code>runFast</code> has it, the newer
+          command wins. The scheduler cancels <code>runFast</code> and starts
+          the new one.
         </p>
 
         <Box variant="concept" title="Canceling is not stopping">
@@ -286,7 +287,7 @@ public class MyTeleop implements OpMode {
           {
             id: 2,
             question:
-              "One command has the arm. A button fires and a second command that also needs the arm gets scheduled. Who ends up with the arm?",
+              "One command has the arm. A button fires and a second command that also needs the arm gets scheduled. Both have the same priority. Who ends up with the arm?",
             options: [
               "Neither: the scheduler drops both and runs the default command",
               "The command that was already running: a mechanism cannot be taken away",
@@ -295,7 +296,7 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 2,
             explanation:
-              "The newer command wins. The scheduler cancels the one that was running, so only one command ever drives the arm.",
+              "With equal priority, the newer command wins. The scheduler cancels the one that was running, so only one command ever drives the arm.",
           },
           {
             id: 3,
@@ -309,7 +310,7 @@ public class MyTeleop implements OpMode {
             ],
             correctAnswer: 1,
             explanation:
-              "A command built with runRepeatedly has no ending by design, so anything waiting on one waits forever. A routine never waits on the command itself. It waits on a question about the mechanism, such as isAtTarget(), and Coroutines does that with coroutine.waitUntil(...).",
+              "A command built with runRepeatedly has no ending by design, so anything waiting on one waits forever. So a routine never awaits a runRepeatedly command. It waits on a question about the mechanism, such as isAtTarget(), and Coroutines does that with coroutine.waitUntil(...).",
           },
           {
             id: 4,

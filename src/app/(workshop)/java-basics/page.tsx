@@ -171,7 +171,9 @@ export default function JavaBasics() {
                 <td className="px-3 py-2">
                   <code>a.b()</code> means &quot;on the thing <code>a</code>,
                   call <code>b</code>&quot;. <code>motor.stopMotor()</code>{" "}
-                  means &quot;on the motor, call stopMotor&quot;.
+                  means &quot;on the motor, call stopMotor&quot;. The type of
+                  the thing in front of the dot decides which methods you can
+                  call after it.
                 </td>
               </tr>
             </tbody>

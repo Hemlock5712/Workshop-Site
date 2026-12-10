@@ -68,8 +68,9 @@ export default function PIDControl() {
         />
         <p>
           If that site is blocked, the steps on this page follow the same order,
-          rewritten for volts. Your gains are in volts per rotation, so they can
-          look very different from a guide that uses other units.
+          rewritten for volts. Each gain&apos;s units depend on the gain and the
+          control mode, so your numbers can look very different from a guide
+          that uses other units.
         </p>
       </LessonSection>
 

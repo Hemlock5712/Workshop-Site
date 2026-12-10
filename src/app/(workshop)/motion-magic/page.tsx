@@ -52,22 +52,34 @@ export default function MotionMagic() {
       time="6 minutes"
     >
       <p>
-        Plain position control asks for the whole move at once, so the mechanism
+        Plain control asks for the whole change at once, so the mechanism
         lurches toward the target. Motion Magic moves the target a little at a
-        time instead, so the mechanism speeds up, cruises, and slows to a smooth
-        stop. The Slot 0 gains you already saved still work as they are.
+        time instead.{" "}
+        <Mech for="arm">
+          The arm speeds up, cruises, and slows to a smooth stop.
+        </Mech>
+        <Mech for="flywheel">
+          The flywheel ramps up to its target speed and stays there.
+        </Mech>{" "}
+        The Slot 0 gains you already saved still work as they are.
       </p>
 
       <MechanismSelector />
 
       <Split>
         <div className="measure flex flex-col gap-pad [&>p]:m-0 [&>p]:prose-body">
-          <p>
+          <Mech for="arm" as="p">
             It needs two values. A <strong>cruise velocity</strong> caps the top
             speed, and an <strong>acceleration</strong> limits how quickly the
             speed can change. There is a third value, jerk, which you can leave
             alone unless the mechanism is very heavy.
-          </p>
+          </Mech>
+          <Mech for="flywheel" as="p">
+            It needs one value. An <strong>acceleration</strong> limits how
+            quickly the speed can change. The cruise velocity setting is
+            ignored, because the speed you ask for is the speed. There is also
+            jerk, which you can leave alone unless the mechanism is very heavy.
+          </Mech>
         </div>
       </Split>
 
@@ -160,8 +172,8 @@ export default function MotionMagic() {
             a config you save.
           </Mech>
           <li>
-            Leave jerk at zero. Zero means no jerk limit, so the speed ramps up,
-            holds, and ramps down in straight lines.
+            Leave jerk at zero. Zero means no jerk limit, so the speed changes
+            in straight-line ramps.
           </li>
           <li>
             Press <strong>Apply</strong>.

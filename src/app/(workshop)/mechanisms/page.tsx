@@ -458,8 +458,14 @@ public class Flywheel implements Mechanism {
           A <strong>request</strong> is the instruction you send the motor. The
           code above uses <code>VoltageOut</code>, which pushes a fixed voltage.
           It is the simplest request and a good first test. Workshop 1 ended on
-          Motion Magic Voltage in Tuner X, and its Java class,{" "}
-          <code>MotionMagicVoltage</code>, replaces <code>VoltageOut</code> in{" "}
+          a Motion Magic request in Tuner X, and its Java class,{" "}
+          <Mech for="arm">
+            <code>MotionMagicVoltage</code>
+          </Mech>
+          <Mech for="flywheel">
+            <code>MotionMagicVelocityVoltage</code>
+          </Mech>
+          , replaces <code>VoltageOut</code> in{" "}
           <strong>Motion Magic in Code</strong>.
         </p>
 

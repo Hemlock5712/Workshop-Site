@@ -152,8 +152,9 @@ export default function MotionMagicCode() {
         <Mech for="arm" as="div" className="flex flex-col gap-pad">
           <p>
             A position request keeps working after the button comes up, so the
-            arm holds where it is. In <code>MyTeleop.java</code>, switch{" "}
-            <code>runFast</code> to <code>vertical</code> and delete the{" "}
+            arm finishes the move and holds its target. In{" "}
+            <code>MyTeleop.java</code>, switch <code>runFast</code> to{" "}
+            <code>vertical</code> and delete the{" "}
             <code>whileFalse(robot.arm.stop())</code>.
           </p>
           <CodeBlock
