@@ -277,8 +277,8 @@ export const LESSONS: ReadonlyArray<Lesson> = [
     title: "Vision",
     section: "workshop7",
   },
-  // Align to Tag is the Drive to Point call aimed at a spot measured from one
-  // tag, so it sits after Vision, which it needs.
+  // Align to Tag drives to a spot recorded at one tag, on what that tag says,
+  // so it sits after Vision, which it needs.
   { slug: "/align-to-tag", title: "Align to Tag", section: "workshop7" },
 
   // Extras. Mechanism Simulation is `mech-sim`, one commit on

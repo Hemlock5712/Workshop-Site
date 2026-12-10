@@ -50,7 +50,7 @@ export const metadata = lessonMetadata("/vision-implementation");
  * `swerve-bline`. `3-Limelight`, which carried the copied
  * `LimelightHelpers.java`, was deleted later that month. `Vision` is a field on
  * `Robot` rather than a static `registerAll`, because `/align-to-tag` asks it
- * where a tag is. The class is `Vision` rather than `Limelight` because the
+ * what one tag says. The class is `Vision` rather than `Limelight` because the
  * library now owns that name.
  *
  * The install section went the same month: `1-Swerve` ships the LimelightLib

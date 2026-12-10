@@ -82,19 +82,10 @@ Everything below was checked in simulation only.
 - [ ] **BLine.** Run `swerve-bline` for gains, traction and the stop on
       disable. Untested: the editor's folder-picker export and the Windows
       desktop app.
-- [ ] **The tag frame's sign.** `toTagFrame` assumes target-space Z points
-      into the wall; Limelight's docs say out of it. The sim check cannot
-      catch this. Settle it before anyone drives Align to Tag.
-- [ ] **`Vision.toTagFrame` can use wpimath**, once the sign above is known.
-      The hand-written axis swap is what `CoordinateSystem.convert(pose,
-CoordinateSystem.EDN(), CoordinateSystem.NWU())` does: Limelight target
-      space is X right, Y down, Z along the tag's normal. With Limelight's
-      documented "Z out of the target", the library call gives +X out of the
-      face with no minus sign, the opposite of today's `-getZ()`, and what the
-      rotation becomes has not been worked out. Left alone on 2026-11-26
-      because the sim check synthesizes the sighting with the inverse of the
-      same function, so it cannot catch a wrong sign. Then update
-      `/align-to-tag`.
+- [ ] **Align to Tag on a real camera.** Run `/align-to-tag`'s check with a
+      printed tag 26. Confirm the heading in `Vision/limelight/PoseFromTag26` grows
+      as the robot turns left: Limelight's JSON spec and LimelightLib
+      disagree on which slot holds yaw.
 - [ ] **Stick signs** through `CommandXboxController` on the FIRST Driver
       Station.
 
