@@ -45,10 +45,11 @@ export default function AddingCommands() {
       <Split>
         <div className="measure flex flex-col gap-pad [&>p]:m-0 [&>p]:prose-body">
           <p>
-            The <M k="noun" /> has a working motor and no way yet to ask it for
-            anything. A command is the way in, and it wraps that private setter.
-            The scheduler hands the mechanism to one command at a time, so two
-            of them can never fight over the same motor.
+            The <M k="noun" /> has a working motor, but nothing outside the
+            class can ask it to move yet. A <strong>command</strong> is how you
+            ask. It wraps the private method you wrote last lesson. The
+            scheduler gives the mechanism to one command at a time, so two
+            commands can never fight over the same motor.
           </p>
         </div>
       </Split>
@@ -150,16 +151,16 @@ import org.wpilib.command3.Mechanism;`}
         <p>
           <code>() -&gt; stopMotor()</code> in <code>stop()</code> works the
           same way, calling the private helper from last lesson.{" "}
-          <code>runRepeatedly</code> has no exit, so these run until something
-          else claims the mechanism. Even <code>stop()</code> holds, sending
-          zero every loop rather than once. It exists because{" "}
+          <code>runRepeatedly</code> never ends on its own, so these run until
+          something else takes the mechanism. Even <code>stop()</code> keeps
+          running, sending zero every loop rather than once. It exists because{" "}
           <a href="/running-program#latched" className="underline">
             canceling a command does not stop the motor
           </a>
           .
         </p>
 
-        <Box variant="alert-warning" title="A hold never finishes">
+        <Box variant="alert-warning" title="These commands never finish">
           <p>
             So never make anything wait for one to end. A routine waits on a
             question about the mechanism instead, such as whether it has
@@ -254,7 +255,7 @@ import org.wpilib.command3.Mechanism;`}
             ],
             correctAnswer: 3,
             explanation:
-              "runRepeatedly has no exit, so the command is a hold. A button binding cancels it on release. A routine that needs to move on waits on a question about the mechanism instead of waiting for the hold to end.",
+              "runRepeatedly never ends on its own. A button binding cancels it on release. A routine that needs to move on waits on a question about the mechanism instead of waiting for the command to end.",
           },
         ]}
       />

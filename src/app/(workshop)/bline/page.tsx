@@ -5,7 +5,6 @@ import CodeBlock from "@/components/CodeBlock";
 import ImageBlock from "@/components/ImageBlock";
 import Box from "@/components/Box";
 import DocumentationButton from "@/components/DocumentationButton";
-import { MarginNote, Split } from "@/components/lesson/Prose";
 import { BookOpen } from "lucide-react";
 import { lessonMetadata } from "@/lib/lessonMetadata";
 
@@ -68,8 +67,9 @@ export default function BLineLesson() {
       time="25 minutes"
     >
       <p>
-        In this section, we will be learning about following a path. We will be
-        using software called BLine. There are four main parts of BLine to know.
+        A path is a route on the field that the robot drives by itself. You draw
+        it in a web editor called BLine, and the robot code follows it. A BLine
+        path has four parts.
       </p>
       <ul className="ml-5 list-disc space-y-2">
         <li>
@@ -141,20 +141,12 @@ export default function BLineLesson() {
           height={950}
           caption="An event trigger selected. Lib Key is the name the robot code looks up."
         />
-        <Split>
-          <p className="measure prose-body m-0">
-            Speed limits sit on the <strong>Constraints</strong> tab. Each one
-            reads <strong>Auto</strong> and follows <code>config.json</code>,
-            which ships at 2 m/s and 2 m/s². To pin one, click its chip, switch
-            it to <strong>Manual</strong>, type the value, and press{" "}
-            <strong>Generate</strong>.
-          </p>
-          <MarginNote label="Delete strays">
-            Every <strong>New Path</strong> you click exports, empty or not. An
-            empty path throws <code>Path has no destination</code> when the
-            robot loads it, so delete strays before you export.
-          </MarginNote>
-        </Split>
+        <p>
+          Delete any empty path before you export. Every{" "}
+          <strong>New Path</strong> you click gets exported, and an empty one
+          stops the robot code with <code>Path has no destination</code> when it
+          loads.
+        </p>
         <ImageBlock
           src="/images/bline/editor-export-autos-folder.png"
           alt="BLine editor File menu open on Import / Export, showing Export Autos Folder"

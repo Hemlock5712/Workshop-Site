@@ -1,5 +1,5 @@
 import PageTemplate from "@/components/PageTemplate";
-import { MarginNote, ProseBlock, Split } from "@/components/lesson/Prose";
+import { ProseBlock, Split } from "@/components/lesson/Prose";
 import LessonSection from "@/components/lesson/LessonSection";
 import FigureGrid from "@/components/lesson/FigureGrid";
 import Box from "@/components/Box";
@@ -78,42 +78,27 @@ export default function Introduction() {
       {/* ── hardware is not optional ─────────────────────────────────── */}
       <LessonSection id="the-hardware-is-the-course" title="Required hardware">
         <p>
-          There is no software-only path through this workshop. Later lessons
-          talk about running your code in &quot;hardware simulation,&quot; and
-          the phrase misleads people. Your laptop stands in for the robot
-          controller. The motors are real, the CAN bus is real, and the arm on
-          the bench is the arm that moves.
+          You need real hardware for this workshop. Later lessons run your code
+          in &quot;hardware simulation,&quot; which sounds fake but is not. Your
+          laptop takes the place of the robot&apos;s computer, and everything
+          else is real: the motors, the wiring and the arm on the bench.
         </p>
 
         <p>
-          This workshop is written for those exact devices, and there are no
-          alternative instructions for other motor controllers. If you have
-          different hardware in your shop, you can still learn the concepts, but
-          the code examples will not work out of the box.
+          The workshop is written for these exact parts, with no instructions
+          for other motor controllers. With different hardware you can still
+          learn the ideas, but the code will not work as written.
         </p>
       </LessonSection>
 
       {/* ── the stack ────────────────────────────────────────────────── */}
       <LessonSection id="what-you-are-learning-exactly" title="The 2027 stack">
-        <Split>
-          <ProseBlock>
-            <p>
-              For the 2027 season, WPILib introduced Commands v3, a new
-              programming style which changes how you write code. We&rsquo;re
-              going over Commands v3 in this workshop, not the old system. When
-              you move to a robot, use a SystemCore. A roboRIO cannot run
-              Commands v3.
-            </p>
-          </ProseBlock>
-          <MarginNote label="Alpha">
-            WPILib 2027 and Phoenix 6 are both alpha releases, so an API can
-            move between builds.{" "}
-            <Link href="/project-setup" className="underline">
-              Project Setup
-            </Link>{" "}
-            pins the exact versions these pages were written against.
-          </MarginNote>
-        </Split>
+        <p>
+          WPILib is the set of tools every FRC team uses to program a robot. For
+          2027 it brings a new way to write robot code, called Commands v3, and
+          that is what this workshop teaches. When you move to a robot, use a
+          SystemCore. A roboRIO cannot run Commands v3.
+        </p>
 
         <FigureGrid
           cols={2}
@@ -160,11 +145,6 @@ export default function Introduction() {
             },
           ]}
         />
-
-        <Box variant="alert-warning" title="v2 and v3 don't mix">
-          Many FRC tutorials are written for Commands v2. Commands v2 and
-          Commands v3 cannot be mixed in one project.
-        </Box>
       </LessonSection>
 
       {/* ── the road ─────────────────────────────────────────────────── */}

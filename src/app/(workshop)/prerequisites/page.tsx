@@ -58,8 +58,7 @@ export default function Prerequisites() {
             . Take <code>v2027.0.0-alpha-7</code> from its release page, not the
             install guide. The guide still points at last season, because
             nothing about 2027 is official yet. Alpha 8 is also out, but stay on
-            alpha 7. The installer lays down a separate copy of VS Code and a
-            Java 25 runtime of its own.
+            alpha 7. The installer adds its own copy of VS Code and of Java 25.
           </li>
           <li>
             <a
@@ -107,8 +106,7 @@ export default function Prerequisites() {
             >
               <strong>Git</strong>
             </a>
-            . Any current version. Workshop 3 generates its own project rather
-            than cloning one.
+            . Any current version.
           </li>
         </ol>
       </LessonSection>
@@ -118,28 +116,25 @@ export default function Prerequisites() {
           <ProseBlock>
             <p>
               This workshop runs on the WPILib{" "}
-              <strong>2027 alpha 7 release</strong>, an early release of
-              FRC&apos;s programming toolkit. It uses <strong>Java 25</strong>{" "}
-              and deploys to <strong>SystemCore</strong>, the robot&apos;s
-              onboard computer. All of that arrived with the installer in step
-              1.
+              <strong>2027 alpha 7 release</strong>, an early test version of
+              FRC&apos;s programming tools. It uses <strong>Java 25</strong> and
+              runs on <strong>SystemCore</strong>, the robot&apos;s onboard
+              computer. The installer in step 1 brought all of it.
             </p>
             <p>
               You build the robot project yourself on{" "}
               <Link href="/project-setup" className={linkStyle}>
                 Project Setup
               </Link>
-              , out of the New Project Creator that comes with the installer
-              above. So there is nothing else to download yet. The swerve
-              lessons in Workshops 5 to 7 hand you a prepared project instead,
-              because generated CTRE constants are not something anyone types.
+              , with a tool that came with the installer, so there is nothing
+              else to download yet. The swerve lessons in Workshops 5 to 7 hand
+              you a ready-made project instead.
             </p>
           </ProseBlock>
           <MarginNote label="What alpha means">
-            The APIs are still changing. A method that exists today can be
-            renamed before kickoff, so every Java example on this site is
-            subject to change. WPILib alpha 8 is out, but the course stays on
-            alpha 7 until the vendor libraries it uses catch up.
+            Alpha means an early test version. A method that exists today can be
+            renamed before the season starts, so the Java on this site may need
+            small changes later.
           </MarginNote>
         </Split>
       </LessonSection>
@@ -168,9 +163,8 @@ export default function Prerequisites() {
 
       <LessonSection id="the-minimum-to-follow" title="Hardware on the bench">
         <p>
-          Workshop 1 will be run fully inside Tuner X. It owns the CANivore,
-          sends every control request, and plots the response off the real
-          motor.
+          All of Workshop 1 happens inside Tuner X. It talks to the motor
+          through the CANivore, tells it what to do, and graphs what it does.
         </p>
         <p>
           You find each motor and check which way it turns on{" "}
@@ -208,8 +202,8 @@ export default function Prerequisites() {
           </li>
           <li>
             <strong>A CANivore.</strong> Plugs into a USB port and runs the CAN
-            bus the motor and encoder sit on. Name yours <code>canivore</code>{" "}
-            so Workshop 3 can reuse the same hardware handoff.
+            bus the motor and encoder sit on. Name yours <code>canivore</code>,
+            because the code in Workshop 3 looks for that name.
           </li>
           <li>
             <strong>A charged battery and its cable.</strong> A fresh one gives
