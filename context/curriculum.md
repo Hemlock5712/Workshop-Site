@@ -130,13 +130,22 @@ it with `/bline`, which is a lesson and stays.
 **Retired slugs, kept as 308 redirects in `next.config.ts`** — they're printed
 on old slides: `/logging-options`, `/logging-implementation`,
 `/finish-conditions`, `/finish-lines` and `/testing` → `/conditions-and-logging`,
-`/vision-options` → `/vision-hardware`, `/ai-assistant` →
-`/ai-coding-assistant`, `/glossary` → `/introduction`, `/robot-class` →
+`/vision-options` → `/vision-hardware`, `/ai-assistant` and
+`/ai-coding-assistant` → `/ai-log-review`, `/glossary` → `/introduction`, `/robot-class` →
 `/mechanisms`, `/building-subsystems` → `/mechanisms`, `/dynamic-path-planning` and `/advanced-drive-to-point` → `/drive-to-point`,
 `/drive-to-tag-inline` → `/align-to-tag`, `/pathplanner` → `/bline`, `/project-structure` and
 `/git-workflow` → `/project-setup`, `/chaining-commands` → `/coroutines`,
 `/swerve-prerequisites` → `/swerve-basics`, `/swerve-calibration` →
 `/swerve-drive-tuning`.
+
+**Extras & AI is the `extras` group, numbered `EX`, and not a workshop.**
+Beside Mechanism Simulation it holds `/ai-log-review`, `/ai-tuning-review` and
+`/ai-match-review`, which are optional and teach Claude Code with
+[frc-agent-toolkit](https://github.com/j0n5m1th/frc-agent-toolkit) as a
+reader of logs only. The assistant never writes robot code or changes gains,
+and every finding is confirmed in AdvantageScope. That is why
+`/ai-coding-assistant`, which taught an assistant to write code, was retired
+in December 2026. Don't add a lesson that has the assistant edit the project.
 
 **There is no `/project-structure` or `/git-workflow`.** Both were cut in the
 owner's November 2026 review: Workshop 3 goes from Project Setup straight to

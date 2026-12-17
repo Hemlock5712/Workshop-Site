@@ -68,12 +68,6 @@ have no alpha-8 builds, so the upgrade waits for beta 1.
       `align-to-tag` (empty). Render and upload only, narration unchanged and
       the voiced dry run already passing: `coroutines`, `mechanism-setup`,
       `pid-control`, `swerve-drive-tuning`.
-- [ ] **`/ai-coding-assistant` points at a stale template.** It sends
-      students to 2027-Template's `ONBOARDING.md` and `.claude/skills`, and
-      2027-Template is still on GradleRIO alpha-6 (`2027-dev`, last change
-      October 2026). Either bring 2027-Template to alpha-7, or give
-      Workshop-Code `main` its own onboarding file and skills and point the
-      page there.
 
 ## On the real robot
 
@@ -98,7 +92,7 @@ Everything below was checked in simulation only.
       uses `--tx3`. Clean on all 28 page states on 2026-11-26.
 - [ ] Pages over the 12 minute target, all under the 15 cap, from
       `pnpm prose` on 2026-11-26: `/bline` 14.3, `/mechanism-setup` 13.5,
-      `/coroutines` 13.0, `/ai-coding-assistant` 12.8, `/mechanisms` 12.6,
+      `/coroutines` 13.0, `/mechanisms` 12.6,
       `/swerve-drive-tuning` 12.1. A pass that day cut only duplication:
       captions repeating a step, bullets restating a code comment, recap
       sentences. It brought `/pid-control` to 12.0 and took the rest down by

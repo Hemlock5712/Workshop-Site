@@ -158,12 +158,7 @@ const EXTRA_ROUTES: Record<string, ExtraRoute> = {
 };
 
 /** Routes that are intentionally outside the required five-workshop path. */
-const EXCLUDED_ROUTES = new Set([
-  "/search",
-  "/ai-coding-assistant",
-  "/triggers",
-  "/vision-shooting",
-]);
+const EXCLUDED_ROUTES = new Set(["/search", "/triggers", "/vision-shooting"]);
 
 /* ── the extractor ────────────────────────────────────────────────────── */
 
