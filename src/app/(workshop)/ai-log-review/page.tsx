@@ -383,84 +383,85 @@ and the next test to run on the robot.`}
           {
             id: 1,
             question:
-              "The assistant says the arm overshot because kP is too high. Which part can you check in the log?",
+              'The assistant says, "The arm overshot at 9.1 s because kP is too high." Which part can you check in the log?',
             options: [
-              "Both parts, since the assistant read them from the same file",
-              "Neither part, since only Tuner X can show overshoot",
-              "Only that the arm overshot. Why it did is a guess to test",
-              "Only that kP is too high, since gains are saved in the log",
+              "Both parts, because both came from the same file",
+              "Neither part, because only Tuner X shows overshoot",
+              "The overshoot at 9.1 s, but not the reason for it",
+              "The kP value, but not whether the arm overshot",
             ],
             correctAnswer: 2,
             explanation:
-              "The overshoot is a value the log recorded, so you can find it in AdvantageScope. The cause is not in the log. Test it by changing kP in Tuner X and seeing whether the overshoot moves.",
+              "The overshoot is a value the log recorded, so you can find it in AdvantageScope. Why it happened is a guess. Test it by changing kP in Tuner X and recording another run.",
           },
           {
             id: 2,
             question:
-              "Why start with the log from Conditions and Logging instead of a match log?",
+              "Why does the lesson start with the log from Conditions and Logging instead of a match log?",
             options: [
-              "You already know what happened, so you can grade the answers",
+              "You saw that run, so you can tell when an answer is wrong",
               "Match logs are too large for the assistant to open",
-              "The toolkit only reads logs stored in the project",
+              "The toolkit can only read logs inside the project folder",
               "AdvantageScope cannot open logs from the SystemCore",
             ],
             correctAnswer: 0,
             explanation:
-              "On a run you watched, a wrong answer is easy to spot. Grading the assistant there first tells you how much to trust it on a log you have never seen.",
+              "On a run you watched, a wrong answer stands out. Grading the assistant there tells you how far to trust it on a log you have never seen.",
           },
           {
             id: 3,
             question:
-              "The scan puts the battery check on its could-not-check list. What does that tell you?",
+              "The scan lists the battery check under what it could not check. What does that mean?",
             options: [
-              "The battery stayed above brownout the whole run",
+              "The battery stayed above brownout for the whole run",
               "The scan stopped partway through the file",
               "The battery check only runs during a real match",
-              "The log has no battery voltage the scan could find",
+              "The log has no battery voltage for the scan to read",
             ],
             correctAnswer: 3,
             explanation:
-              "Could not check means missing data, not a clean result. Your log records your mechanism's four topics and no battery voltage, so the scan had nothing to read.",
+              "Could not check means missing data, not a clean result. Your log holds your mechanism's four topics and no battery voltage, so the battery could have sagged and nobody would know.",
           },
           {
             id: 4,
             question:
-              "The assistant reports a current spike at 12.4 seconds. What do you do before acting on it?",
+              "The assistant reports a current spike at 12.4 s. What do you do before acting on it?",
             options: [
-              "Ask the assistant whether it is sure",
-              "Plot that topic in AdvantageScope and read the value at that time",
+              "Ask the assistant how sure it is",
+              "Plot that topic in AdvantageScope and read 12.4 s yourself",
               "Run the scan again and see if it agrees",
               "Lower the current limit and see if the spike goes away",
             ],
             correctAnswer: 1,
             explanation:
-              "Asking again gets another answer from the same source. Reading the value yourself in AdvantageScope turns the claim into something you checked.",
+              "Asking again gets a second answer from the same source. Reading the value in AdvantageScope turns the claim into something you checked.",
           },
           {
             id: 5,
-            question: "Why do you download logs before a SystemCore OS update?",
+            question:
+              "What does the .claude/settings.local.json file from the setup prompt do?",
             options: [
-              "The update needs the disk space the logs take up",
-              "Old logs make the update take longer",
-              "Logs from the old image will not open afterward",
-              "The update keeps logs only if Retain Robot Logs is ticked, and it is off by default",
+              "It tells the toolkit where the logs folder is",
+              "It signs Claude in to the mentor's account",
+              "It stops Claude from editing files in the project",
+              "It turns off the toolkit tools that change the robot",
             ],
-            correctAnswer: 3,
+            correctAnswer: 2,
             explanation:
-              "The update replaces what is on the controller. Unless Retain Robot Logs is ticked, every log goes with it, including the match you meant to review.",
+              "The deny rule blocks Claude's Edit and Write tools in this project. Every change to the robot stays with a student who can explain it, which is what you need when something breaks between matches.",
           },
           {
             id: 6,
-            question: "The venue has no internet. What still works?",
+            question: "The venue has no internet. What can you still do?",
             options: [
-              "Everything, because the toolkit runs offline",
-              "The toolkit on the laptop, but not the assistant that uses it",
-              "The assistant, from answers it saved earlier",
+              "Everything, because the toolkit runs on the laptop",
+              "Ask the assistant, using answers it saved earlier",
               "Nothing, because the toolkit uploads logs to read them",
+              "Open the log in AdvantageScope, but not ask the assistant",
             ],
-            correctAnswer: 1,
+            correctAnswer: 3,
             explanation:
-              "The toolkit reads files and the robot over the local network. The assistant runs on Anthropic's servers and needs its own connection, so plan where that comes from before load-in.",
+              "The toolkit runs on the laptop, but the assistant needs a connection to answer anything. Plan where that comes from before the event, and AdvantageScope still works either way.",
           },
         ]}
       />
