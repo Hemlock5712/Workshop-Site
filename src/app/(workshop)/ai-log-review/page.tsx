@@ -71,12 +71,12 @@ export default function AILogReview() {
           student has read every line and typed it in by hand.
         </p>
         <p className="mt-3">
-          Pasting AI code to make the robot do something advanced is tempting.
-          It bloats the project, and when it breaks, nobody on the team knows
-          what is going on. In an offseason test, our team built the same new
-          features twice. The AI version came to about 6,500 lines. The
-          hand-written version was about 2,000, and the two worked the same on
-          the robot.
+          Pasting AI code to make the robot do something advanced is tempting,
+          but it bloats the project. In an offseason test, our team built the
+          same new features twice. The AI version was about 6,500 lines and the
+          hand-written one about 2,000, and both worked the same. At an event,
+          nobody could have fixed a bug in those 6,500 lines, and most events we
+          attend have no internet.
         </p>
       </Box>
 
