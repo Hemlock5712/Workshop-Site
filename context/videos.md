@@ -19,7 +19,12 @@ git at the tag `archive/canvas-videos-2026-11`; don't bring them back.
 all and says so. `/video` (noindex, not in the drawer) plays them from the
 `video-series` pre-release, one `<slug>.mp4` per lesson. The page builds its
 list from `lessons.ts`, so it needs no edit when a lesson is added or renamed,
-only an upload. The old Remotion trailers (`videos/`, the `video-previews`
+only an upload. It lists only lessons whose `<slug>.mp4` is on the release,
+read from the GitHub API and re-read hourly, owner's call in December 2026: a
+new lesson with no video yet made its tile 404 and failed the UI audit. A new
+video's tile appears within the hour after its upload. If GitHub cannot be
+reached, the page lists every lesson, as it did before. CI's audit build gets
+the workflow's `GITHUB_TOKEN` so the read is not rate-limited. The old Remotion trailers (`videos/`, the `video-previews`
 release) were retired in October 2026; don't reinstate them.
 
 - **`/video` plays through `/api/video/[file]`, never from the release URL.**
