@@ -36,12 +36,12 @@ import { BookOpen } from "lucide-react";
  * Every claim about the toolkit comes from its own docs: `docs/WPILOG.md`,
  * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`,
  * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
- * time only from AdvantageKit topic names and the battery only from
- * conventional names, so on a log from `/conditions-and-logging` both come
- * back unchecked. `BatteryVoltage` and `SupplyCurrent` in Between matches are
- * the exact names its power check looks for. The 2027 Driver Station's own log
- * has battery voltage but no motor currents (`docs/LoggingKeys.md` in
- * FirstDriverStation-Public), so the robot code has to log them.
+ * time only from AdvantageKit topic names, so on a log from
+ * `/conditions-and-logging` it comes back unchecked. `BatteryVoltage` and
+ * `SupplyCurrent`, logged since that lesson, are the exact names its power
+ * check looks for. The 2027 Driver Station's own log has battery voltage but
+ * no motor currents (`docs/LoggingKeys.md` in FirstDriverStation-Public), so
+ * the robot code has to log them.
  *
  * The SSH key install is a terminal step the toolkit will not do from chat
  * for any password but the public default. The page sends the student to the
@@ -239,7 +239,7 @@ the robot enabled, and which topics did it record?`}
         <p>
           <strong>You should see:</strong> one enabled stretch that matches when
           you enabled the OpMode, and your mechanism&apos;s table under{" "}
-          <code>NT:/Telemetry</code> with four topics in it. If it gets this
+          <code>NT:/Telemetry</code> with five topics in it. If it gets this
           wrong on a run you remember, do not trust the next answer.
         </p>
         <p>Now ask it to look for trouble.</p>
@@ -251,9 +251,9 @@ time, and say whether it is in the log or a guess about why.
 Then list what you could not check.`}
         />
         <p>
-          The scan looks for a battery voltage and a loop time, and your log has
-          neither, so both come back on the could-not-check list. That does not
-          mean the battery was fine. It means nobody recorded it.
+          The scan looks for a loop time, and your log has none, so it comes
+          back on the could-not-check list. That does not mean every loop was on
+          time. It means nobody recorded it.
         </p>
         <p>
           The same scan works live over NetworkTables, on a running simulator.
@@ -347,17 +347,9 @@ Then list what you could not check.`}
             assistant needs a connection, and many venues have none.
           </li>
           <li>
-            Log what a brownout needs. Add{" "}
-            <code>
-              table.log(&quot;SupplyCurrent&quot;,
-              motor.getSupplyCurrent().getValue())
-            </code>{" "}
-            to each <code>logTo</code>, and{" "}
-            <code>
-              Telemetry.log(&quot;BatteryVoltage&quot;,
-              RobotController.getBatteryVoltage())
-            </code>{" "}
-            to <code>robotPeriodic</code>.
+            Log <code>SupplyCurrent</code> for every other motor on the robot,
+            drive motors included. The report cannot blame a motor you did not
+            log.
           </li>
           <li>
             Install the SSH key on the SystemCore. In Claude Code, run{" "}
@@ -480,16 +472,16 @@ to 1 second after:
           {
             id: 3,
             question:
-              "The scan lists the battery check under what it could not check. What does that mean?",
+              "The scan lists the loop time check under what it could not check. What does that mean?",
             options: [
-              "The battery stayed above brownout for the whole run",
+              "Every loop ran on time for the whole run",
               "The scan stopped partway through the file",
-              "The battery check only runs during a real match",
-              "The log has no battery voltage for the scan to read",
+              "The loop time check only runs during a real match",
+              "The log has no loop time for the scan to read",
             ],
             correctAnswer: 3,
             explanation:
-              "Could not check means missing data, not a clean result. Your log holds your mechanism's four topics and no battery voltage, so the battery could have sagged and nobody would know.",
+              "Could not check means missing data, not a clean result. Your log holds your mechanism's five topics and the battery voltage, but no loop time, so the code could have run slow and nobody would know.",
           },
           {
             id: 4,

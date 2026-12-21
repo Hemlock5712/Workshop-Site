@@ -36,6 +36,10 @@ export const metadata = lessonMetadata("/conditions-and-logging");
  * wrote all eight `NT:/Telemetry/Arm/...` and `NT:/Telemetry/Flywheel/...`
  * entries to the `.wpilog` in the project's `logs` folder.
  *
+ * `SupplyCurrent` and `BatteryVoltage` were added in December 2026 for the
+ * brownout report in `/ai-log-review`, whose toolkit looks for exactly those
+ * two names. They came after that sim run.
+ *
  * The getters are logged as `Measure`s, with no `.in(Unit)`. Owner's call,
  * November 2026. `RobotBase` registers a type handler that writes a `Measure`
  * in its SI base unit with a `unit` property, so the sim log carries
@@ -194,8 +198,9 @@ public Robot() {
         <p>
           The <M k="noun" /> writes its own signals. Add{" "}
           <code>TelemetryLoggable</code> to the <code>implements</code> line,
-          then write a <code>logTo</code> method that logs the three getters and
-          the motor voltage.
+          then write a <code>logTo</code> method. It logs the three getters, the
+          motor voltage and the <strong>supply current</strong>, which is what
+          the motor draws from the battery.
         </p>
         <Mech for="arm">
           <CodeBlock
@@ -215,6 +220,7 @@ public class Arm implements Mechanism, TelemetryLoggable {
     table.log("TargetPosition", getTargetPosition());
     table.log("AtTarget", isAtTarget());
     table.log("AppliedVoltage", motor.getMotorVoltage().getValue());
+    table.log("SupplyCurrent", motor.getSupplyCurrent().getValue());
   }
 
   // ... setPosition and stopMotor, unchanged
@@ -239,6 +245,7 @@ public class Flywheel implements Mechanism, TelemetryLoggable {
     table.log("TargetVelocity", getTargetVelocity());
     table.log("AtTarget", isAtTarget());
     table.log("AppliedVoltage", motor.getMotorVoltage().getValue());
+    table.log("SupplyCurrent", motor.getSupplyCurrent().getValue());
   }
 
   // ... setVelocity and stopMotor, unchanged
@@ -248,27 +255,32 @@ public class Flywheel implements Mechanism, TelemetryLoggable {
         <p>
           Each value is saved in its standard metric unit:{" "}
           <Mech for="arm">radians for an angle</Mech>
-          <Mech for="flywheel">radians per second for a speed</Mech>, and volts
-          for the voltage. You do not convert anything here. AdvantageScope can
-          show it in <Mech for="arm">rotations or degrees</Mech>
+          <Mech for="flywheel">radians per second for a speed</Mech>, volts for
+          the voltage and amps for the current. You do not convert anything
+          here. AdvantageScope can show it in{" "}
+          <Mech for="arm">rotations or degrees</Mech>
           <Mech for="flywheel">rotations per second or RPM</Mech> when you graph
           it.
         </p>
         <p>
           Nothing calls <code>logTo</code> yet. <code>Robot</code> does, once
-          per mechanism, every loop, right after the scheduler runs.
+          per mechanism, every loop, right after the scheduler runs.{" "}
+          <code>Robot</code> also logs the battery voltage, so the log can show
+          which motor pulled the battery down.
         </p>
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/Robot.java"
           title="Robot.java: log every mechanism every loop"
-          code={`import org.wpilib.telemetry.Telemetry;
+          code={`import org.wpilib.system.RobotController;
+import org.wpilib.telemetry.Telemetry;
 
 @Override
 public void robotPeriodic() {
   Scheduler.getDefault().run();
   Telemetry.log("Arm", arm);
   Telemetry.log("Flywheel", flywheel);
+  Telemetry.log("BatteryVoltage", RobotController.getBatteryVoltage());
 }`}
         />
         <p>
