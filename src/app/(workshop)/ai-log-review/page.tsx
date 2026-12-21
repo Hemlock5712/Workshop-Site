@@ -25,6 +25,13 @@ import { BookOpen } from "lucide-react";
  * recorded or a guess about why, and one worked example of each on the
  * student's own arm. Setup is a short procedure in the middle, not the frame.
  *
+ * Setup is the Claude desktop app's Code tab and one prompt, owner's call. The
+ * desktop app has no `/plugin` or `/mcp` panel (code.claude.com desktop docs),
+ * so Claude runs `claude plugin marketplace add` and `claude plugin install`
+ * itself, and the + > Add plugins menu is the fallback. With no `/mcp`, all
+ * eleven toolkit servers stay on; the toolkit hides any tool that changes the
+ * robot until someone turns it on, so nothing here switches servers off.
+ *
  * Every claim about the toolkit comes from its own docs: `docs/WPILOG.md`,
  * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`,
  * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
@@ -115,66 +122,71 @@ export default function AILogReview() {
         <Split>
           <ProseBlock>
             <p>
-              The assistant here is Claude Code, with a free plugin called
-              frc-agent-toolkit that gives it tools for opening robot logs. Do
-              this in the shop. The first run downloads Python, and the
-              assistant needs internet the whole time.
+              The assistant here is Claude Code, inside the Claude desktop app,
+              with a free plugin called frc-agent-toolkit that gives it tools
+              for opening robot logs. Do this in the shop. The first run
+              downloads Python, and the assistant needs internet the whole time.
             </p>
           </ProseBlock>
           <MarginNote label="Accounts">
             Anthropic&apos;s terms require Claude users to be 18 or older. A
-            mentor installs Claude Code and signs in. Students ask the questions
-            and check the answers.
+            mentor installs the app, signs in, and approves each command Claude
+            asks to run. Students ask the questions and check the answers.
           </MarginNote>
         </Split>
         <ol className="ml-5 list-decimal space-y-3">
           <li>
-            Install <strong>Claude Code</strong>, version 2.1.295 or newer, and{" "}
-            <strong>uv</strong>, from the PowerShell command on each install
-            page. Open a new PowerShell window and run <code>uv --version</code>
-            . <strong>You should see:</strong> a version number.
+            Download and install the{" "}
+            <a
+              href="https://claude.com/download"
+              className="text-[var(--accent)] underline hover:no-underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <strong>Claude desktop app</strong>
+            </a>
+            , for Windows or Mac, and sign in.
           </li>
           <li>
-            <code>cd</code> into your robot project, the folder with{" "}
-            <code>build.gradle</code> in it, and type <code>claude</code>.
+            Click the <strong>Code</strong> tab. The regular chat cannot open a
+            project, so this lesson always happens in Code.
           </li>
           <li>
-            Add the plugin by running these two lines, one at a time.
+            Click the folder button in the prompt box and open your robot
+            project, the folder with <code>build.gradle</code> in it.
+          </li>
+          <li>
+            Paste this prompt, and approve each command it asks to run.
             <div className="mt-2">
               <CodeBlock
                 language="text"
-                title="Claude Code"
-                code={`/plugin marketplace add j0n5m1th/frc-agent-toolkit
-/plugin install frc-toolkit@frc-toolkit`}
+                title="Prompt: set up"
+                code={`Set this project up for reading robot logs with frc-agent-toolkit.
+1. Install uv if "uv --version" does not work.
+2. Run "claude plugin marketplace add j0n5m1th/frc-agent-toolkit",
+   then "claude plugin install frc-toolkit@frc-toolkit".
+3. Create .claude/settings.local.json with this, keeping anything
+   already in the file: {"permissions": {"deny": ["Edit", "Write"]}}
+4. Tell me what worked and what failed.`}
               />
             </div>
+            <strong>You should see:</strong> uv, the plugin, and the settings
+            file all reported as done.
           </li>
           <li>
-            Type <code>/mcp</code> and switch off every server except{" "}
-            <code>wpilog</code>, the one that reads log files.{" "}
-            <strong>You should see:</strong> <code>wpilog</code> connected. If
-            it says failed on the first start, it is still downloading, so wait
-            a minute and reconnect it.
-          </li>
-          <li>
-            Save this file in the project, then restart Claude Code.
-            <div className="mt-2">
-              <CodeBlock
-                language="json"
-                filename=".claude/settings.local.json"
-                code={`{
-  "permissions": {
-    "deny": ["Edit", "Write"]
-  }
-}`}
-              />
-            </div>
+            Start a new session in the same folder, so the plugin and the
+            settings file load. The first start can take a minute.
           </li>
         </ol>
         <p>
-          That file stops Claude Code from editing anything in the project.
-          Every change stays with a student who can explain it. At an event,
-          nobody can fix code between matches that nobody on the team
+          If Claude cannot install the plugin, click <strong>+</strong> next to
+          the prompt box, choose <strong>Add plugins</strong>, and add{" "}
+          <code>j0n5m1th/frc-agent-toolkit</code> there instead.
+        </p>
+        <p>
+          The settings file stops Claude Code from editing anything in the
+          project. Every change stays with a student who can explain it. At an
+          event, nobody can fix code between matches that nobody on the team
           understands.
         </p>
       </LessonSection>
@@ -299,8 +311,8 @@ Then list what you could not check.`}
           </li>
         </ul>
         <p>
-          After a match, switch on <code>systemcore</code> next to{" "}
-          <code>wpilog</code> in <code>/mcp</code>, and ask for a short report.
+          After a match, connect the laptop to the robot and ask for a short
+          report.
         </p>
         <CodeBlock
           language="text"
@@ -318,8 +330,7 @@ and the next test to run on the robot.`}
         </p>
         <WatchOut>
           Fetch logs in the pits with the robot disabled, never while it is
-          queued or on the field. Switch <code>systemcore</code> off again when
-          you are done.
+          queued or on the field.
         </WatchOut>
       </LessonSection>
 
