@@ -20,16 +20,17 @@ import { BookOpen } from "lucide-react";
  * AI Tuning Review was cut, and AI Match Review became the last section here,
  * because a match log is the same skill on a file from the robot.
  *
+ * Rewritten the same month to teach rather than configure. The page is built
+ * around one idea, that an answer about a log is either something the log
+ * recorded or a guess about why, and one worked example of each on the
+ * student's own arm. Setup is a short procedure in the middle, not the frame.
+ *
  * Every claim about the toolkit comes from its own docs: `docs/WPILOG.md`,
  * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`,
  * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
  * time only from AdvantageKit topic names and the battery only from
  * conventional names, so on a log from `/conditions-and-logging` both come
- * back unchecked. The lesson teaches that as the point rather than hiding it.
- *
- * Only the `wpilog` server stays on, plus `systemcore` while fetching a match
- * log. The deny rule in `.claude/settings.local.json` makes "no code" a
- * setting on the laptop rather than a request in a prompt.
+ * back unchecked.
  *
  * The SSH key install is a terminal step the toolkit will not do from chat
  * for any password but the public default. The page sends the student to the
@@ -40,7 +41,7 @@ export default function AILogReview() {
   return (
     <PageTemplate
       title="AI Log Review"
-      lede="An AI assistant reads your .wpilog and points at the moments worth a look."
+      lede="Use an AI assistant to find the moments in a log worth looking at."
       needs={[
         <>
           The <code>.wpilog</code> from <strong>Conditions and Logging</strong>,
@@ -51,98 +52,98 @@ export default function AILogReview() {
       ]}
       time="25 minutes"
     >
-      <Split>
-        <ProseBlock>
-          <p>
-            It reads the file and changes nothing. You confirm every lead in
-            AdvantageScope before anyone acts on it, and a student who
-            understands the code makes the fix.
-          </p>
-          <p>
-            The reason is the event floor. Nobody can debug code between matches
-            that nobody on the team understands.
-          </p>
-        </ProseBlock>
-        <MarginNote label="Accounts">
-          Anthropic&apos;s terms require Claude users to be 18 or older. A
-          mentor installs Claude Code and signs in. Students ask the questions
-          and check the answers.
-        </MarginNote>
-      </Split>
+      <p>
+        A log from one short run holds thousands of values. The hard part is
+        knowing where to look. An <strong>AI assistant</strong> can read the
+        whole file in seconds and point at the few moments that stand out. Each
+        of those is a <strong>lead</strong>: a place to look, not an answer.
+        This lesson teaches you to tell the difference, because an assistant
+        that is wrong sounds exactly as sure as one that is right.
+      </p>
 
-      <LessonSection id="read-never-write" title="Read, never write">
+      <LessonSection id="fact-or-guess" title="Fact or guess">
         <p>
-          The toolkit is a set of small servers that give Claude Code tools for
-          robot data: logs, live NetworkTables, the SystemCore, and CTRE
-          devices. Most of them only read. A tool that changes the robot stays
-          hidden until someone turns its switch on, and Claude Code asks before
-          every call.
+          The assistant sees what you see in AdvantageScope: topic names, values
+          and times, but not the robot. It cannot tell a loose belt from a low
+          gain, because both look like the same line on a plot.
         </p>
         <p>
-          Every answer the assistant gives is one of three kinds. Ask which kind
-          before you act on it.
+          So most answers mix two things: something the log recorded, which you
+          can check, and a guess about why, which the log cannot show. Here is
+          one answer about an arm, split in two.
         </p>
-        <FigureGrid
-          cols={3}
-          items={[
-            {
-              label: "Fact",
-              term: "In the log",
-              body: (
-                <>
-                  A value the log recorded at a time. You can find it in
-                  AdvantageScope and read the same number.
-                </>
-              ),
-            },
-            {
-              label: "Inference",
-              term: "Computed from the log",
-              body: (
-                <>
-                  A peak, an average, or a settling time. It is only as good as
-                  the topic it was computed from.
-                </>
-              ),
-            },
-            {
-              label: "Hypothesis",
-              term: "A cause",
-              body: (
-                <>
-                  Why it happened. A log records values, not causes, so treat a
-                  hypothesis as the next test to run on the robot.
-                </>
-              ),
-            },
-          ]}
-        />
+        <div className="measure-wide overflow-x-auto">
+          <table className="w-full min-w-[480px] border-collapse text-note">
+            <thead>
+              <tr style={{ borderBottom: "1px solid var(--rule)" }}>
+                <th className="px-3 py-2 text-left">The assistant says</th>
+                <th className="px-3 py-2 text-left">What it is</th>
+                <th className="px-3 py-2 text-left">What you do</th>
+              </tr>
+            </thead>
+            <tbody style={{ color: "var(--tx2)" }}>
+              <tr style={{ borderBottom: "1px solid var(--rule-soft)" }}>
+                <td className="px-3 py-2">
+                  &quot;At 14.2 s, <code>Position</code> stopped 0.05 rad short
+                  of <code>TargetPosition</code>.&quot;
+                </td>
+                <td className="px-3 py-2">Recorded in the log</td>
+                <td className="px-3 py-2">
+                  Find it in AdvantageScope and read the number yourself.
+                </td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2">
+                  &quot;This is probably because <code>kG</code> is too
+                  low.&quot;
+                </td>
+                <td className="px-3 py-2">A guess about why</td>
+                <td className="px-3 py-2">
+                  Treat it as an idea to test on the robot, in Tuner X.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Only the first kind is a reason to touch the robot, and only after you
+          have found it yourself.
+        </p>
       </LessonSection>
 
-      <LessonSection id="install" title="Install the toolkit">
-        <p>
-          Do this in the shop, not at an event. The first run downloads Python
-          and its packages, and the assistant needs an internet connection the
-          whole time.
-        </p>
+      <LessonSection id="set-up" title="Set up the toolkit">
+        <Split>
+          <ProseBlock>
+            <p>
+              The assistant here is Claude Code, with a free plugin called
+              frc-agent-toolkit that gives it tools for opening robot logs. Do
+              this in the shop. The first run downloads Python, and the
+              assistant needs internet the whole time.
+            </p>
+          </ProseBlock>
+          <MarginNote label="Accounts">
+            Anthropic&apos;s terms require Claude users to be 18 or older. A
+            mentor installs Claude Code and signs in. Students ask the questions
+            and check the answers.
+          </MarginNote>
+        </Split>
         <ol className="ml-5 list-decimal space-y-3">
           <li>
             Install <strong>Claude Code</strong>, version 2.1.295 or newer, and{" "}
             <strong>uv</strong>, from the PowerShell command on each install
-            page. Then open a new PowerShell window and run{" "}
-            <code>uv --version</code>. <strong>You should see:</strong> a
-            version number.
+            page. Open a new PowerShell window and run <code>uv --version</code>
+            . <strong>You should see:</strong> a version number.
           </li>
           <li>
             <code>cd</code> into your robot project, the folder with{" "}
             <code>build.gradle</code> in it, and type <code>claude</code>.
           </li>
           <li>
-            Run these two lines in Claude Code, one at a time.
+            Add the plugin by running these two lines, one at a time.
             <div className="mt-2">
               <CodeBlock
                 language="text"
-                title="Claude Code: add the plugin"
+                title="Claude Code"
                 code={`/plugin marketplace add j0n5m1th/frc-agent-toolkit
 /plugin install frc-toolkit@frc-toolkit`}
               />
@@ -150,19 +151,17 @@ export default function AILogReview() {
           </li>
           <li>
             Type <code>/mcp</code> and switch off every server except{" "}
-            <code>wpilog</code>. <strong>You should see:</strong>{" "}
-            <code>wpilog</code> connected. A server marked failed on the first
-            start is still building its Python environment, so wait a minute and
-            reconnect it.
+            <code>wpilog</code>, the one that reads log files.{" "}
+            <strong>You should see:</strong> <code>wpilog</code> connected. If
+            it says failed on the first start, it is still downloading, so wait
+            a minute and reconnect it.
           </li>
           <li>
-            Save this as <code>.claude/settings.local.json</code> in the
-            project, then restart Claude Code.
+            Save this file in the project, then restart Claude Code.
             <div className="mt-2">
               <CodeBlock
                 language="json"
                 filename=".claude/settings.local.json"
-                title="Claude Code may not edit files here"
                 code={`{
   "permissions": {
     "deny": ["Edit", "Write"]
@@ -173,59 +172,52 @@ export default function AILogReview() {
           </li>
         </ol>
         <p>
-          The deny rule turns &quot;do not change my code&quot; from a request
-          in a prompt into a setting on this laptop.
+          That file stops Claude Code from editing anything in the project.
+          Every change stays with a student who can explain it. At an event,
+          nobody can fix code between matches that nobody on the team
+          understands.
         </p>
       </LessonSection>
 
-      <LessonSection id="ask-about-your-log" title="Ask about your own log">
+      <LessonSection id="a-run-you-know" title="Ask about a run you know">
         <p>
-          Start with the log from Conditions and Logging. You already know what
-          happened in that run, so you can grade every answer.
+          Start with the log from Conditions and Logging. You were there for
+          that run, so you already know the answers. Grade the assistant here
+          before you trust it with a log you have never seen.
         </p>
-        <ol className="ml-5 list-decimal space-y-3">
-          <li>
-            Paste this prompt.
-            <div className="mt-2">
-              <CodeBlock
-                language="text"
-                title="Prompt: open the log"
-                code={`Open the newest .wpilog in the logs folder. Tell me how long it is,
-when the robot was enabled, and which topics it recorded.
-Do not change any files.`}
-              />
-            </div>
-            <strong>You should see:</strong> one enabled interval that matches
-            when you enabled the OpMode, and your mechanism&apos;s table under{" "}
-            <code>NT:/Telemetry</code> with four topics in it.
-          </li>
-          <li>
-            Then ask for a scan.
-            <div className="mt-2">
-              <CodeBlock
-                language="text"
-                title="Prompt: scan"
-                code={`Scan this log for problems. For each one, give the topic, the time,
-and whether it is a fact, an inference or a hypothesis.
-Then list what the scan could not check.`}
-              />
-            </div>
-            <strong>You should see:</strong> a short ranked list, and a second
-            list of checks it skipped.
-          </li>
-        </ol>
+        <CodeBlock
+          language="text"
+          title="Prompt"
+          code={`Open the newest .wpilog in the logs folder. How long is it, when was
+the robot enabled, and which topics did it record?`}
+        />
         <p>
-          Read the skipped list as closely as the ranked one. The battery and
-          loop-time checks need topic names this course does not log, so expect
-          both to come back unchecked. Unchecked does not mean fine.
+          <strong>You should see:</strong> one enabled stretch that matches when
+          you enabled the OpMode, and your mechanism&apos;s table under{" "}
+          <code>NT:/Telemetry</code> with four topics in it. If it gets this
+          wrong on a run you remember, do not trust the next answer.
+        </p>
+        <p>Now ask it to look for trouble.</p>
+        <CodeBlock
+          language="text"
+          title="Prompt"
+          code={`Scan this log for problems. For each one, give the topic and the
+time, and say whether it is in the log or a guess about why.
+Then list what you could not check.`}
+        />
+        <p>
+          The last line of that prompt matters as much as the first. The scan
+          looks for a battery voltage and a loop time, and your log has neither,
+          so both come back on the could-not-check list. That does not mean the
+          battery was fine. It means nobody recorded it.
         </p>
       </LessonSection>
 
-      <LessonSection id="confirm-the-lead" title="Confirm in AdvantageScope">
+      <LessonSection id="check-one-answer" title="Check one answer">
         <ol className="ml-5 list-decimal space-y-3">
           <li>
-            Open the same file in AdvantageScope. Pick one line from either
-            answer, and ask the assistant for its exact topic name and time.
+            Open the same file in AdvantageScope. Pick one line from the
+            assistant&apos;s answers and ask it for that exact topic and time.
           </li>
           <li>
             Plot that topic and move the cursor to that time.{" "}
@@ -233,37 +225,39 @@ Then list what the scan could not check.`}
           </li>
         </ol>
         <p>
-          The two programs can disagree on the time by a little, because each
-          picks its own time zero. Match the shape of the trace first, then the
-          number.
+          The two times may differ a little, since each program picks its own
+          zero. When the check fails, it usually fails in one of three ways.
         </p>
         <FigureGrid
           cols={3}
           items={[
             {
               label: "Wrong name",
-              term: "A topic that is not there",
+              term: "A topic you do not have",
               body: (
                 <>
-                  Ask which tool returned it. A name the assistant guessed is
-                  not evidence.
+                  The assistant made up a name that sounds right. Ask it which
+                  tool returned that topic.
                 </>
               ),
             },
             {
               label: "Too sure",
-              term: "A cause stated as fact",
+              term: "A guess stated as fact",
               body: (
-                <>Ask whether it is a fact, an inference, or a hypothesis.</>
+                <>
+                  The answer says why without saying how it knows. Ask whether
+                  that part is in the log.
+                </>
               ),
             },
             {
               label: "Silence",
-              term: "An empty answer",
+              term: "Nothing found",
               body: (
                 <>
-                  The log holds no data for that question. It does not mean
-                  nothing went wrong.
+                  An empty answer means the log has no data for the question,
+                  not that nothing went wrong.
                 </>
               ),
             },
@@ -275,9 +269,10 @@ Then list what the scan could not check.`}
         <Split>
           <ProseBlock>
             <p>
-              At an event the log comes off the SystemCore instead of out of
-              your project. Run this once in the shop on a practice match before
-              you rely on it in the pits.
+              At an event, a log is the only record of what the robot did on the
+              field. The skill is the same. Only the file comes from the robot.
+              Try it on a practice match in the shop before you rely on it in
+              the pits.
             </p>
           </ProseBlock>
           <MarginNote label="Rules">
@@ -289,57 +284,54 @@ Then list what the scan could not check.`}
         <p>Before the event:</p>
         <ul className="ml-5 list-disc space-y-2">
           <li>
-            Know where your internet comes from. The servers run on the laptop,
-            but the assistant needs a connection, and venues often have none.
+            Plan your internet. The toolkit runs on the laptop, but the
+            assistant needs a connection, and many venues have none.
           </li>
           <li>
-            Install the SSH key on the SystemCore once. In Claude Code, run{" "}
+            Install the SSH key on the SystemCore. In Claude Code, run{" "}
             <code>/frc-toolkit:systemcore-provision</code> and follow the
             command it gives you at a terminal.
           </li>
           <li>
-            Download every log before a SystemCore OS update. The web update
-            keeps robot logs only if <strong>Retain Robot Logs</strong> is
-            ticked, and it is off by default.
+            Download every log before a SystemCore OS update. The update keeps
+            them only if <strong>Retain Robot Logs</strong> is ticked, and it is
+            off by default.
           </li>
         </ul>
         <p>
           After a match, switch on <code>systemcore</code> next to{" "}
-          <code>wpilog</code> in <code>/mcp</code>, then paste this prompt.
+          <code>wpilog</code> in <code>/mcp</code>, and ask for a short report.
         </p>
         <CodeBlock
           language="text"
-          title="Prompt: fetch and review the match"
+          title="Prompt"
           code={`Download the newest log on the Systemcore that is not still being
-written. Review it: what happened in one line, what to fix first with
-topic, time and how sure you are, what the log cannot tell us, and the
-next test to run on the robot. Do not change any files.`}
+written. In four parts: what happened in one line, what to fix first
+with topic, time and how sure you are, what the log cannot tell us,
+and the next test to run on the robot.`}
         />
         <p>
-          <strong>You should see:</strong> a log from a few minutes ago and a
-          four-part report on it.
-        </p>
-        <p>
-          A gap the log cannot fill is a signal to add to your mechanism&apos;s{" "}
-          <code>logTo</code>. Every fix-first item goes through AdvantageScope,
-          as above, before the student who owns that code touches it.
+          Check every fix-first item in AdvantageScope, the same way, then hand
+          it to the student who owns that code. A question the log cannot answer
+          tells you what to add to your mechanism&apos;s <code>logTo</code>{" "}
+          before the next match.
         </p>
         <WatchOut>
           Fetch logs in the pits with the robot disabled, never while it is
-          queued or on the field. Turn the <code>systemcore</code> server off
-          again when you are done.
+          queued or on the field. Switch <code>systemcore</code> off again when
+          you are done.
         </WatchOut>
       </LessonSection>
 
       <LessonSection id="check-your-work" title="Check your work">
         <p>
-          You are done when you have checked one answer against the trace
+          You are done when you have checked one answer against the plot
           yourself, and the project is exactly as you left it.
         </p>
         <Box variant="alert-success" title="You should see">
           <ul className="ml-5 list-disc space-y-2">
             <li>
-              The enabled interval the assistant reported, matching the one in
+              The enabled stretch the assistant reported, matching the one in
               AdvantageScope.
             </li>
             <li>
@@ -351,8 +343,7 @@ next test to run on the robot. Do not change any files.`}
               written down.
             </li>
             <li>
-              <code>git status</code> in the project showing no changes from the
-              assistant.
+              <code>git status</code> showing no changes from the assistant.
             </li>
           </ul>
         </Box>
@@ -368,70 +359,84 @@ next test to run on the robot. Do not change any files.`}
           {
             id: 1,
             question:
-              "The assistant says the arm overshot because kP is too high. What kind of claim is the part after because?",
+              "The assistant says the arm overshot because kP is too high. Which part can you check in the log?",
             options: [
-              "A fact, because the assistant read it from the log",
-              "An inference, because it is a statistic",
-              "A hypothesis, because a cause is outside what the log records",
-              "A fact, once the assistant has scanned the whole log",
+              "Both parts, since the assistant read them from the same file",
+              "Neither part, since only Tuner X can show overshoot",
+              "Only that the arm overshot. Why it did is a guess to test",
+              "Only that kP is too high, since gains are saved in the log",
             ],
             correctAnswer: 2,
             explanation:
-              "The overshoot itself is in the log. Why it overshot is a cause, and a log records values, not causes. Treat it as the next test: change kP in Tuner X and see whether the overshoot moves.",
+              "The overshoot is a value the log recorded, so you can find it in AdvantageScope. The cause is not in the log. Test it by changing kP in Tuner X and seeing whether the overshoot moves.",
           },
           {
             id: 2,
             question:
-              "The scan lists the battery check as not checked. What does that tell you?",
+              "Why start with the log from Conditions and Logging instead of a match log?",
             options: [
-              "The log has no topic the scan recognizes as the battery",
-              "The battery stayed above the brownout voltage",
-              "The scan stopped partway through the file",
-              "The battery check runs only during a real match",
+              "You already know what happened, so you can grade the answers",
+              "Match logs are too large for the assistant to open",
+              "The toolkit only reads logs stored in the project",
+              "AdvantageScope cannot open logs from the SystemCore",
             ],
             correctAnswer: 0,
             explanation:
-              "Not checked is missing data, not a clean result. The scan uses a battery topic only when its name follows a known convention, and the topics from Conditions and Logging do not include one.",
+              "On a run you watched, a wrong answer is easy to spot. Grading the assistant there first tells you how much to trust it on a log you have never seen.",
           },
           {
             id: 3,
             question:
-              "The assistant reports a current spike at 12.4 seconds. What do you do before acting on it?",
+              "The scan puts the battery check on its could-not-check list. What does that tell you?",
             options: [
-              "Ask the assistant whether it is sure",
-              "Run the scan a second time and compare",
-              "Change the current limit and see whether the spike goes away",
-              "Plot that topic in AdvantageScope and read the value at that time yourself",
+              "The battery stayed above brownout the whole run",
+              "The scan stopped partway through the file",
+              "The battery check only runs during a real match",
+              "The log has no battery voltage the scan could find",
             ],
             correctAnswer: 3,
             explanation:
-              "Asking again gets another answer from the same source. Finding the value in AdvantageScope turns the claim into a fact you checked, and that is the only kind worth changing the robot for.",
+              "Could not check means missing data, not a clean result. Your log records your mechanism's four topics and no battery voltage, so the scan had nothing to read.",
           },
           {
             id: 4,
-            question: "Why do you download logs before a SystemCore OS update?",
+            question:
+              "The assistant reports a current spike at 12.4 seconds. What do you do before acting on it?",
             options: [
-              "The update needs the disk space the logs take up",
-              "The update keeps robot logs only if Retain Robot Logs is ticked, and it is off by default",
-              "Old logs make the update take longer",
-              "Logs written by the old image will not open afterward",
+              "Ask the assistant whether it is sure",
+              "Plot that topic in AdvantageScope and read the value at that time",
+              "Run the scan again and see if it agrees",
+              "Lower the current limit and see if the spike goes away",
             ],
             correctAnswer: 1,
             explanation:
-              "The web update replaces the disk image. Unless Retain Robot Logs is ticked, every log on the controller goes with it, including the match you meant to review.",
+              "Asking again gets another answer from the same source. Reading the value yourself in AdvantageScope turns the claim into something you checked.",
           },
           {
             id: 5,
+            question: "Why do you download logs before a SystemCore OS update?",
+            options: [
+              "The update needs the disk space the logs take up",
+              "Old logs make the update take longer",
+              "Logs from the old image will not open afterward",
+              "The update keeps logs only if Retain Robot Logs is ticked, and it is off by default",
+            ],
+            correctAnswer: 3,
+            explanation:
+              "The update replaces what is on the controller. Unless Retain Robot Logs is ticked, every log goes with it, including the match you meant to review.",
+          },
+          {
+            id: 6,
             question: "The venue has no internet. What still works?",
             options: [
-              "The assistant, from answers it saved earlier",
               "Everything, because the toolkit runs offline",
-              "The servers on the laptop, but not the assistant that talks to them",
-              "Nothing, because the servers upload logs to read them",
+              "The toolkit on the laptop, but not the assistant that uses it",
+              "The assistant, from answers it saved earlier",
+              "Nothing, because the toolkit uploads logs to read them",
             ],
-            correctAnswer: 2,
+            correctAnswer: 1,
             explanation:
-              "The servers read files and the robot on the local network. The assistant runs remotely and needs its own connection, so plan where it comes from before load-in.",
+              "The toolkit reads files and the robot over the local network. The assistant runs on Anthropic's servers and needs its own connection, so plan where that comes from before load-in.",
           },
         ]}
       />
