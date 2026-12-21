@@ -75,8 +75,8 @@ export default function AILogReview() {
           but it bloats the project. In an offseason test, our team built the
           same new features twice. The AI version was about 6,500 lines and the
           hand-written one about 2,000, and both worked the same. At an event,
-          nobody could have fixed a bug in those 6,500 lines, and most events we
-          attend have no internet.
+          nobody could have fixed a bug in those 6,500 lines. Most events we
+          attend have no internet, so AI could not have helped either.
         </p>
       </Box>
 
