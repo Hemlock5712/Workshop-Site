@@ -4,26 +4,37 @@ import FigureGrid from "@/components/lesson/FigureGrid";
 import CodeBlock from "@/components/CodeBlock";
 import Box from "@/components/Box";
 import DocumentationButton from "@/components/DocumentationButton";
-import { MarginNote, ProseBlock, Split } from "@/components/lesson/Prose";
+import {
+  MarginNote,
+  ProseBlock,
+  Split,
+  WatchOut,
+} from "@/components/lesson/Prose";
 import Quiz from "@/components/Quiz";
 import { BookOpen } from "lucide-react";
 
 /**
- * First of the Extras & AI lessons. The assistant reads logs through
+ * The one Extras & AI lesson. The assistant reads logs through
  * frc-agent-toolkit (github.com/j0n5m1th/frc-agent-toolkit) and never writes
- * robot code or changes gains. That is the stance of the whole group, set
- * here once and leaned on by `/ai-tuning-review` and `/ai-match-review`.
+ * robot code or changes gains. It was three lessons until December 2026:
+ * AI Tuning Review was cut, and AI Match Review became the last section here,
+ * because a match log is the same skill on a file from the robot.
  *
  * Every claim about the toolkit comes from its own docs: `docs/WPILOG.md`,
- * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`. In
- * particular the scan reads loop time only from AdvantageKit topic names and
- * the battery only from conventional names, so on a log from `/conditions-
- * and-logging` both come back unchecked. The lesson teaches that as the
- * point rather than hiding it.
+ * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`,
+ * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
+ * time only from AdvantageKit topic names and the battery only from
+ * conventional names, so on a log from `/conditions-and-logging` both come
+ * back unchecked. The lesson teaches that as the point rather than hiding it.
  *
- * Only the `wpilog` server stays on. The deny rule in
- * `.claude/settings.local.json` makes "no code" a setting on the laptop
- * rather than a request in a prompt.
+ * Only the `wpilog` server stays on, plus `systemcore` while fetching a match
+ * log. The deny rule in `.claude/settings.local.json` makes "no code" a
+ * setting on the laptop rather than a request in a prompt.
+ *
+ * The SSH key install is a terminal step the toolkit will not do from chat
+ * for any password but the public default. The page sends the student to the
+ * `systemcore-provision` skill for the exact command rather than printing
+ * one, because the command depends on where the plugin is installed.
  */
 export default function AILogReview() {
   return (
@@ -38,23 +49,18 @@ export default function AILogReview() {
         <>A laptop signed in to a mentor&apos;s Claude account.</>,
         <>AdvantageScope, installed from Prerequisites.</>,
       ]}
-      time="20 minutes"
+      time="25 minutes"
     >
       <Split>
         <ProseBlock>
           <p>
             It reads the file and changes nothing. You confirm every lead in
-            AdvantageScope before anyone acts on it.
-          </p>
-          <p>
-            Every lesson before this one has you write the code yourself, and
-            this one keeps it that way. The assistant here reads logs. It does
-            not write robot code, and it does not change gains.
+            AdvantageScope before anyone acts on it, and a student who
+            understands the code makes the fix.
           </p>
           <p>
             The reason is the event floor. Nobody can debug code between matches
-            that nobody on the team understands. The person fixing it is always
-            someone who did not write it.
+            that nobody on the team understands.
           </p>
         </ProseBlock>
         <MarginNote label="Accounts">
@@ -111,10 +117,6 @@ export default function AILogReview() {
             },
           ]}
         />
-        <p>
-          Only a fact you have found yourself in AdvantageScope is a reason to
-          change the robot.
-        </p>
       </LessonSection>
 
       <LessonSection id="install" title="Install the toolkit">
@@ -126,11 +128,8 @@ export default function AILogReview() {
         <ol className="ml-5 list-decimal space-y-3">
           <li>
             Install <strong>Claude Code</strong>, version 2.1.295 or newer, and{" "}
-            <strong>uv</strong>. Each install page has a PowerShell command for
-            Windows.
-          </li>
-          <li>
-            Close PowerShell, open a new window, and run{" "}
+            <strong>uv</strong>, from the PowerShell command on each install
+            page. Then open a new PowerShell window and run{" "}
             <code>uv --version</code>. <strong>You should see:</strong> a
             version number.
           </li>
@@ -174,9 +173,8 @@ export default function AILogReview() {
           </li>
         </ol>
         <p>
-          Each server that is on costs tokens in every session, and one that is
-          off costs nothing. The deny rule turns &quot;do not change my
-          code&quot; from a request in a prompt into a setting on this laptop.
+          The deny rule turns &quot;do not change my code&quot; from a request
+          in a prompt into a setting on this laptop.
         </p>
       </LessonSection>
 
@@ -217,25 +215,17 @@ Then list what the scan could not check.`}
           </li>
         </ol>
         <p>
-          Read the skipped list as closely as the ranked one. The scan uses a
-          battery topic only when its name follows a known convention, and the
-          topics from Conditions and Logging do not include one. It reads loop
-          time only from AdvantageKit names, which this course does not use. On
-          your file, expect both checks to come back unchecked. Unchecked does
-          not mean fine.
+          Read the skipped list as closely as the ranked one. The battery and
+          loop-time checks need topic names this course does not log, so expect
+          both to come back unchecked. Unchecked does not mean fine.
         </p>
       </LessonSection>
 
       <LessonSection id="confirm-the-lead" title="Confirm in AdvantageScope">
-        <p>
-          Pick one line from either answer and find it yourself. This is the
-          habit the whole group of lessons is built on.
-        </p>
         <ol className="ml-5 list-decimal space-y-3">
-          <li>Open the same file in AdvantageScope.</li>
           <li>
-            Ask the assistant for the exact topic name and time of the line you
-            picked.
+            Open the same file in AdvantageScope. Pick one line from either
+            answer, and ask the assistant for its exact topic name and time.
           </li>
           <li>
             Plot that topic and move the cursor to that time.{" "}
@@ -255,9 +245,8 @@ Then list what the scan could not check.`}
               term: "A topic that is not there",
               body: (
                 <>
-                  The answer names a topic your tree does not have. Ask which
-                  tool returned it. A name the assistant guessed is not
-                  evidence.
+                  Ask which tool returned it. A name the assistant guessed is
+                  not evidence.
                 </>
               ),
             },
@@ -265,10 +254,7 @@ Then list what the scan could not check.`}
               label: "Too sure",
               term: "A cause stated as fact",
               body: (
-                <>
-                  The answer says why without saying how it knows. Ask whether
-                  it is a fact, an inference, or a hypothesis.
-                </>
+                <>Ask whether it is a fact, an inference, or a hypothesis.</>
               ),
             },
             {
@@ -276,13 +262,73 @@ Then list what the scan could not check.`}
               term: "An empty answer",
               body: (
                 <>
-                  No result means the log holds no data for that question. It
-                  does not mean nothing went wrong.
+                  The log holds no data for that question. It does not mean
+                  nothing went wrong.
                 </>
               ),
             },
           ]}
         />
+      </LessonSection>
+
+      <LessonSection id="between-matches" title="Between matches">
+        <Split>
+          <ProseBlock>
+            <p>
+              At an event the log comes off the SystemCore instead of out of
+              your project. Run this once in the shop on a practice match before
+              you rely on it in the pits.
+            </p>
+          </ProseBlock>
+          <MarginNote label="Rules">
+            The toolkit&apos;s authors have not checked whether competition
+            rules allow it, and this site has not either. Read the current game
+            manual and ask the event&apos;s Q&amp;A first.
+          </MarginNote>
+        </Split>
+        <p>Before the event:</p>
+        <ul className="ml-5 list-disc space-y-2">
+          <li>
+            Know where your internet comes from. The servers run on the laptop,
+            but the assistant needs a connection, and venues often have none.
+          </li>
+          <li>
+            Install the SSH key on the SystemCore once. In Claude Code, run{" "}
+            <code>/frc-toolkit:systemcore-provision</code> and follow the
+            command it gives you at a terminal.
+          </li>
+          <li>
+            Download every log before a SystemCore OS update. The web update
+            keeps robot logs only if <strong>Retain Robot Logs</strong> is
+            ticked, and it is off by default.
+          </li>
+        </ul>
+        <p>
+          After a match, switch on <code>systemcore</code> next to{" "}
+          <code>wpilog</code> in <code>/mcp</code>, then paste this prompt.
+        </p>
+        <CodeBlock
+          language="text"
+          title="Prompt: fetch and review the match"
+          code={`Download the newest log on the Systemcore that is not still being
+written. Review it: what happened in one line, what to fix first with
+topic, time and how sure you are, what the log cannot tell us, and the
+next test to run on the robot. Do not change any files.`}
+        />
+        <p>
+          <strong>You should see:</strong> a log from a few minutes ago and a
+          four-part report on it.
+        </p>
+        <p>
+          A gap the log cannot fill is a signal to add to your mechanism&apos;s{" "}
+          <code>logTo</code>. Every fix-first item goes through AdvantageScope,
+          as above, before the student who owns that code touches it.
+        </p>
+        <WatchOut>
+          Fetch logs in the pits with the robot disabled, never while it is
+          queued or on the field. Turn the <code>systemcore</code> server off
+          again when you are done.
+        </WatchOut>
       </LessonSection>
 
       <LessonSection id="check-your-work" title="Check your work">
@@ -300,7 +346,10 @@ Then list what the scan could not check.`}
               One line from an answer, found at its time in AdvantageScope with
               the same value.
             </li>
-            <li>A list of what the scan could not check.</li>
+            <li>
+              A practice-match log pulled off the SystemCore, with a next test
+              written down.
+            </li>
             <li>
               <code>git status</code> in the project showing no changes from the
               assistant.
@@ -347,30 +396,42 @@ Then list what the scan could not check.`}
           {
             id: 3,
             question:
-              "Why does this course keep the assistant from writing robot code?",
-            options: [
-              "Assistants cannot write Commands v3 Java",
-              "The toolkit refuses to open Java files",
-              "A log server cannot run while code is being edited",
-              "Code nobody on the team understands cannot be debugged between matches",
-            ],
-            correctAnswer: 3,
-            explanation:
-              "An assistant can write code that looks right. When it fails at an event, the person fixing it has to understand it, and nobody does. Reading logs leaves every change with a student who can explain it.",
-          },
-          {
-            id: 4,
-            question:
               "The assistant reports a current spike at 12.4 seconds. What do you do before acting on it?",
             options: [
               "Ask the assistant whether it is sure",
-              "Plot that topic in AdvantageScope and read the value at that time yourself",
               "Run the scan a second time and compare",
               "Change the current limit and see whether the spike goes away",
+              "Plot that topic in AdvantageScope and read the value at that time yourself",
+            ],
+            correctAnswer: 3,
+            explanation:
+              "Asking again gets another answer from the same source. Finding the value in AdvantageScope turns the claim into a fact you checked, and that is the only kind worth changing the robot for.",
+          },
+          {
+            id: 4,
+            question: "Why do you download logs before a SystemCore OS update?",
+            options: [
+              "The update needs the disk space the logs take up",
+              "The update keeps robot logs only if Retain Robot Logs is ticked, and it is off by default",
+              "Old logs make the update take longer",
+              "Logs written by the old image will not open afterward",
             ],
             correctAnswer: 1,
             explanation:
-              "Asking again gets another answer from the same source. Finding the value in AdvantageScope turns the claim into a fact you checked, and that is the only kind worth changing the robot for.",
+              "The web update replaces the disk image. Unless Retain Robot Logs is ticked, every log on the controller goes with it, including the match you meant to review.",
+          },
+          {
+            id: 5,
+            question: "The venue has no internet. What still works?",
+            options: [
+              "The assistant, from answers it saved earlier",
+              "Everything, because the toolkit runs offline",
+              "The servers on the laptop, but not the assistant that talks to them",
+              "Nothing, because the servers upload logs to read them",
+            ],
+            correctAnswer: 2,
+            explanation:
+              "The servers read files and the robot on the local network. The assistant runs remotely and needs its own connection, so plan where it comes from before load-in.",
           },
         ]}
       />

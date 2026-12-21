@@ -180,9 +180,9 @@ const nextConfig: NextConfig = {
       // The Gemini-backed workshop chat was retired: a RAG index of these
       // pages went stale faster than the pages did. Its successor,
       // /ai-coding-assistant, taught an assistant to write robot code, and
-      // was retired in December 2026 for the Extras & AI lessons, where the
+      // was retired in December 2026 for AI Log Review, where the
       // assistant reads logs and never writes code. Both old slugs go
-      // straight to the first of those lessons, so neither chains through
+      // straight to that lesson, so neither chains through
       // the other.
       {
         source: "/ai-assistant",

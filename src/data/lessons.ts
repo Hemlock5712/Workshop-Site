@@ -102,7 +102,7 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
   // Not a workshop. Side lessons for a team in a situation the bench course
   // does not assume, such as writing code before the robot exists. Each one
   // states its own prerequisites and nothing in Workshops 1 to 7 needs it.
-  // The AI lessons teach an assistant that reads logs and never writes robot
+  // The AI lesson teaches an assistant that reads logs and never writes robot
   // code: a fix nobody on the team can explain is a fix nobody can undo at an
   // event.
   {
@@ -295,22 +295,11 @@ export const LESSONS: ReadonlyArray<Lesson> = [
     optional: true,
   },
 
-  // AI lessons. The assistant reads logs and never edits the project.
+  // The AI lesson. The assistant reads logs and never edits the project.
+  // AI Tuning Review was cut and AI Match Review folded in, December 2026.
   {
     slug: "/ai-log-review",
     title: "AI Log Review",
-    section: "extras",
-    optional: true,
-  },
-  {
-    slug: "/ai-tuning-review",
-    title: "AI Tuning Review",
-    section: "extras",
-    optional: true,
-  },
-  {
-    slug: "/ai-match-review",
-    title: "AI Match Review",
     section: "extras",
     optional: true,
   },
