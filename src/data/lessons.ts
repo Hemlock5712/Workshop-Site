@@ -23,6 +23,13 @@ export interface Lesson {
   section: LessonSectionId;
   /** Side material that can be skipped without breaking the required path. */
   optional?: boolean;
+  /**
+   * The lesson leans on pose estimation, which changes between the WPILib 2027
+   * alpha and beta. The
+   * page is reviewed, but a student should know the code will move. Use this
+   * for a single lesson; `SectionMeta.apiChanging` covers a whole workshop.
+   */
+  apiChanging?: boolean;
 }
 
 export interface SectionMeta {
@@ -31,12 +38,12 @@ export interface SectionMeta {
   num: string;
   blurb: string;
   /**
-   * Set on a workshop whose lessons are still being written. The pages stay
-   * linked and readable; the flag is the honest label on the menu row so a
-   * student knows what they are walking into. The string is the reason, shown
-   * under the group heading. Clear it when the workshop is finished.
+   * Set on a workshop built on an API that is about to change, so a student
+   * does not learn this season's code without a heads up. The pages stay
+   * linked and readable. The string is the reason, shown under the group
+   * heading. Clear it when the new API lands and the lessons are updated.
    */
-  unfinished?: string;
+  apiChanging?: string;
 }
 
 export const SECTIONS: ReadonlyArray<SectionMeta> = [
@@ -81,7 +88,6 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     num: "05",
     blurb:
       "Learn the parts and the terms, generate TunerConstants, and tune the drive.",
-    unfinished: "Still being written. Rough draft based on current code.",
   },
   {
     id: "workshop6",
@@ -89,7 +95,6 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     num: "06",
     blurb:
       "Run an autonomous, follow BLine paths, and drive to a pose on the field.",
-    unfinished: "Still being written. Rough draft based on current code.",
   },
   {
     id: "workshop7",
@@ -97,7 +102,8 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     num: "07",
     blurb:
       "Mount a camera, correct odometry with AprilTags, and line up on a tag.",
-    unfinished: "Still being written. Rough draft based on current code.",
+    apiChanging:
+      "The 2027 beta moves 0,0 to field center with red on the left. Reviewed, but these poses will change.",
   },
   // Not a workshop. Side lessons for a team in a situation the bench course
   // does not assume, such as writing code before the robot exists. Each one
@@ -111,7 +117,6 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     num: "EX",
     blurb:
       "Side lessons outside the bench course: simulating a mechanism you have not built yet, and an AI assistant that reads your logs and changes nothing.",
-    unfinished: "Still being written. Rough draft based on current code.",
   },
 ];
 
@@ -260,11 +265,21 @@ export const LESSONS: ReadonlyArray<Lesson> = [
     section: "workshop6",
   },
   // Replaced PathPlanner in November 2026; /pathplanner redirects here.
-  { slug: "/bline", title: "BLine Paths", section: "workshop6" },
+  {
+    slug: "/bline",
+    title: "BLine Paths",
+    section: "workshop6",
+    apiChanging: true,
+  },
   // November 2026: every on-the-fly drive is a one-waypoint BLine path.
   // Drive to Point aims it at a field pose. Profiled Drive to Point is gone:
   // BLine already profiles, so it had nothing left to teach.
-  { slug: "/drive-to-point", title: "Drive to Point", section: "workshop6" },
+  {
+    slug: "/drive-to-point",
+    title: "Drive to Point",
+    section: "workshop6",
+    apiChanging: true,
+  },
 
   // Workshop 7: Vision. Vision is two lessons again, as it was
   // until August 2026: the bench work has no Java in it and the code lesson
@@ -347,6 +362,16 @@ export function getSectionOf(slug: string): SectionMeta | null {
   const lesson = findLessonBySlug(slug);
   if (!lesson) return null;
   return SECTIONS.find((section) => section.id === lesson.section) ?? null;
+}
+
+/**
+ * True when a lesson, or the workshop it sits in, is flagged as built on the
+ * pose estimation API that is about to change.
+ */
+export function isApiChanging(slug: string): boolean {
+  const lesson = findLessonBySlug(slug);
+  if (!lesson) return false;
+  return Boolean(lesson.apiChanging || getSectionOf(slug)?.apiChanging);
 }
 
 export interface LessonGroup extends SectionMeta {
