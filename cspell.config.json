@@ -221,6 +221,7 @@
     "wpilib",
     "wpilibj",
     "wpilog",
-    "WPIRED"
+    "WPIRED",
+    "fmap"
   ]
 }

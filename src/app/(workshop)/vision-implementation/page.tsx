@@ -96,10 +96,10 @@ export default function VisionImplementation() {
         <p>
           The swerve project comes with LimelightLib installed, the same way it
           comes with Phoenix 6 and BLine. It gives you{" "}
-          <code>com.limelightvision.Limelight</code>, one object per camera, and
-          that object already knows how to filter its own sightings and say how
-          much to trust each one. Our job is to tell it our rules and pass along
-          what it accepts.
+          <code>com.limelightvision.Limelight</code>, one object per camera.
+          That object already filters its own sightings and says how much to
+          trust each one. Our job is to tell it our rules and pass along what it
+          accepts.
         </p>
         <DocumentationButton
           href="https://docs.limelightvision.io/docs/docs-limelight/apis/limelight-lib"
@@ -218,7 +218,7 @@ public class Vision {
         <p>
           <code>readAcceptedPoseEstimates</code> hands back every picture that
           arrived since the last call, so none is skipped and none is used
-          twice, and drops the ones that broke a rule. Each one carries{" "}
+          twice. It drops the ones that broke a rule. Each one carries{" "}
           <code>timestampSeconds</code>, when the picture was taken, which is
           earlier than now. The estimator winds back to that moment to place it.{" "}
           <code>logTelemetry()</code> writes what the camera saw, what it threw
@@ -229,16 +229,15 @@ public class Vision {
       <LessonSection id="simulation" title="See it in simulation">
         <p>
           LimelightLib comes with a pretend camera, <code>LimelightSim</code>.
-          It looks at the field from wherever the robot is, finds the tags a
-          real camera would see, and sends pictures over the same NetworkTables
-          keys. Your <code>Limelight</code> cannot tell the difference, so the
-          code above runs unchanged.
+          It finds the tags a real camera would see from wherever the robot is,
+          then sends pictures over the same NetworkTables keys. Your{" "}
+          <code>Limelight</code> cannot tell the difference, so the code above
+          runs unchanged.
         </p>
         <p>
           The pretend camera needs to know where the tags are. Download the
-          season&apos;s field map (an <code>.fmap</code> file) from
-          Limelight&apos;s downloads page and save it as{" "}
-          <code>src/main/deploy/field.fmap</code>.
+          season&apos;s <code>.fmap</code> field map from Limelight&apos;s
+          downloads page and save it as <code>src/main/deploy/field.fmap</code>.
         </p>
         <p>
           Then make one pretend camera per real one, only in simulation, and
@@ -453,7 +452,7 @@ public class Robot extends OpModeRobot {
         <Box variant="alert-success" title="You should see">
           <p>
             The same thing as in simulation. Then disable, and push the robot a
-            meter by hand with the tag in view: <code>Drivetrain/Pose</code>{" "}
+            meter by hand with a tag in view. <code>Drivetrain/Pose</code>{" "}
             follows the camera back to where the robot really is.
           </p>
         </Box>
