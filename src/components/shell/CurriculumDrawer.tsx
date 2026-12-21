@@ -225,7 +225,7 @@ export default function CurriculumDrawer() {
               >
                 {group.title}
               </span>
-              {group.unfinished && (
+              {group.apiChanging && (
                 <span
                   className="mono whitespace-nowrap rounded-[3px] px-1.5 py-0.5"
                   style={{
@@ -236,7 +236,7 @@ export default function CurriculumDrawer() {
                     border: "1px solid var(--err)",
                   }}
                 >
-                  Rough draft
+                  API changing soon
                 </span>
               )}
               <span
@@ -247,14 +247,12 @@ export default function CurriculumDrawer() {
               </span>
             </div>
 
-            {/* The pages stay open. This is the label that stops a student
-                treating a half-written workshop as finished material. It was a
-                mono line and a hairline chip in `--tx3`, on the argument that a
-                colour here would be one more colour. That was the wrong call:
-                nobody had read these thirteen lessons and the label read like
-                a scheduling note. It is `--err` now, and the same signal rides
-                the banner on the pages themselves. */}
-            {group.unfinished && (
+            {/* The pages stay open. This is the label that warns a student the
+                workshop is built on an API about to change. It was once a mono
+                line and a hairline chip in `--tx3`, and read like a scheduling
+                note. It is `--err`, and the same signal rides the banner on
+                the pages themselves. */}
+            {group.apiChanging && (
               <p
                 className="mb-2.5"
                 style={{
@@ -264,7 +262,7 @@ export default function CurriculumDrawer() {
                   color: "var(--err)",
                 }}
               >
-                {group.unfinished}
+                {group.apiChanging}
               </p>
             )}
 
@@ -311,6 +309,19 @@ export default function CurriculumDrawer() {
                           }}
                         >
                           optional
+                        </span>
+                      )}
+                      {lesson.apiChanging && !group.apiChanging && (
+                        <span
+                          className="mono ml-2 whitespace-nowrap"
+                          style={{
+                            fontSize: "var(--text-micro)",
+                            letterSpacing: "0.12em",
+                            textTransform: "uppercase",
+                            color: "var(--err)",
+                          }}
+                        >
+                          API changing soon
                         </span>
                       )}
                     </span>
