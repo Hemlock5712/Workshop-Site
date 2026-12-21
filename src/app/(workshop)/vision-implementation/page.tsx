@@ -24,7 +24,15 @@ export const metadata = lessonMetadata("/vision-implementation");
  *     and it corrects the pose's heading. MegaTag2 is handed that heading, so
  *     its default UNTRUSTED heading stays. This is the pose estimate's
  *     heading, not the Pigeon's own reading: nothing resets the gyro.
- *   - Prose is for an 11-year-old. No "the object knows", no "remembers".
+ *   - Plain words for younger readers, but no made-up terms ("we call this
+ *     a sighting" was cut) and no "the object knows" or "remembers".
+ *   - Standard deviations follow team 6328's AdvantageKit vision template
+ *     (VisionConstants, read off its source December 2026): 0.02 m and
+ *     0.06 rad for one tag at 1 m, times distance^2 / tagCount, MegaTag2
+ *     position x0.5 and heading infinite. Done with LimelightLib's own
+ *     `withStdDevDistanceScaling(2.0)` and `withStdDevTagCountDivision(1.0)`,
+ *     so no AdvantageKit code. These are 6328's public starting numbers, not
+ *     our tuned gains.
  *
  * MegaTag1's config adds `withMinTagCount(2)`. The code already falls back to
  * MegaTag2 under two tags, so the gate never drops a frame we use. It is there
@@ -35,6 +43,7 @@ export const metadata = lessonMetadata("/vision-implementation");
  * read off its sources jar, not from memory:
  *   new Limelight(name).withPoseEstimateConfig_MT1(cfg)._MT2(cfg)  return this
  *   PoseEstimateConfig.defaultMT1()  ambiguity 0.7, one tag 3 m, xy 0.5
+ *   .withStdDevDistanceScaling(exp) .withStdDevTagCountDivision(exp)
  *   PoseEstimateConfig.defaultMT2()  xy 0.3, no gates
  *     both: heading UNTRUSTED, scale = distance^1 / tagCount^0.5
  *   .withMinTagCount(n) .withMaxAvgTagDistance(m) .withStdDevXY(m)
@@ -55,10 +64,9 @@ export const metadata = lessonMetadata("/vision-implementation");
  * `camera.logTelemetry()` under `limelight/<name>`, and swapped
  * `getPoseEstimate(frame, type)` to `(type, frame)`. A bump changes this page.
  *
- * Trust numbers: xy 0.5 is the owner's (Recording 13 follow-up); heading 1.0
- * is the September page's starting point. Neither is tuned on a robot. The
- * library divides by the square root of the tag count, not the count. The
- * share rule 0.1 / (0.1 + stdDev) was measured on `swerve-vision` in sim.
+ * The share rule 0.1 / (0.1 + stdDev) was measured on `swerve-vision` in
+ * sim against Phoenix's 0.1 odometry standard deviation. The page's examples
+ * use it: 0.01 -> 91%, 0.09 -> 53%.
  *
  * NOT YET DONE: rebuild `swerve-vision` with this `Vision.java` (not built
  * here). `swerve-align-to-tag` adds its PoseFromTag<id> loop at the top of
@@ -94,15 +102,15 @@ export default function VisionImplementation() {
 
       <LessonSection id="the-vision-class" title="The Vision class">
         <p>
-          Every time the camera sees an AprilTag, it works out where the robot
-          is on the field. We call that a sighting. This lesson sends each good
-          sighting to the drivetrain, which mixes it with what the wheels say.
+          When the camera sees an AprilTag, it works out where the robot is on
+          the field. That answer is a pose estimate. This lesson sends the good
+          ones to the drivetrain, which blends them with its odometry.
         </p>
         <p>
           The swerve project already has LimelightLib installed. It gives you a{" "}
-          <code>Limelight</code> class, and you make one for each camera.
-          LimelightLib can also throw out bad sightings and score how much to
-          trust the good ones. You tell it the rules.
+          <code>Limelight</code> class, one per camera. You give each camera a
+          set of rules, and LimelightLib rejects estimates that break them and
+          works out how much to trust the rest.
         </p>
         <DocumentationButton
           href="https://docs.limelightvision.io/docs/docs-limelight/apis/limelight-lib"
@@ -111,8 +119,8 @@ export default function VisionImplementation() {
         />
         <p>
           Create <code>src/main/java/first/robot/mechanisms/Vision.java</code>.
-          It needs two things to start: the drivetrain, so it can send sightings
-          there, and one <code>Limelight</code> for each camera name.
+          It holds the drivetrain, to send estimates to, and one{" "}
+          <code>Limelight</code> for each camera name.
         </p>
         <CodeBlock
           language="java"
@@ -157,49 +165,62 @@ public class Vision {
           has drifted. MegaTag2 then gets that fixed heading.
         </p>
         <p>
-          Each one gets its own rules. Here is what the numbers mean. A standard
-          deviation is how far off a sighting might be. A small one pulls the
-          robot&apos;s pose hard toward the camera&apos;s answer. A big one
-          pulls gently. The drivetrain trusts its own wheels to 0.1, so each
-          sighting moves the pose this share of the way: 0.1 / (0.1 + standard
-          deviation).
+          Each one gets its own rules. A standard deviation is how far off an
+          estimate might be. A small one pulls the pose hard toward the
+          camera&apos;s answer, and a big one pulls gently. The drivetrain
+          trusts its own odometry to 0.1, so each estimate moves the pose this
+          share of the way: 0.1 / (0.1 + standard deviation).
+        </p>
+        <p>
+          These numbers follow the open-source vision template from team 6328,
+          Mechanical Advantage. You set a standard deviation for one tag one
+          meter away. LimelightLib multiplies it by the distance squared and
+          divides by the number of tags. Far tags count for much less, and extra
+          tags count for more.
         </p>
         <ul className="ml-5 list-disc space-y-2">
-          <li>0.1 moves the pose halfway to the camera&apos;s answer.</li>
-          <li>0.5 moves it a sixth of the way.</li>
-          <li>0.9 moves it a tenth of the way.</li>
+          <li>
+            One tag 1 meter away, MegaTag2: 0.01, so the pose moves 91% of the
+            way.
+          </li>
+          <li>
+            One tag 3 meters away, MegaTag2: 0.09, so it moves about half.
+          </li>
+          <li>Two tags 3 meters away, MegaTag1: also 0.09, about half.</li>
         </ul>
         <p>
-          The numbers you set are for one tag one meter away. LimelightLib makes
-          them bigger for tags farther away and smaller when it sees more tags.
-          If the pose jumps around on your robot, raise them.
+          They are a starting point, not tuned for your robot. If the pose jumps
+          around, raise the two <code>withStdDevXY</code> numbers.
         </p>
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
           highlightLines={[
-            3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22,
-            23, 24,
+            3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+            22, 24, 25, 26, 27,
           ]}
           code={`  public Vision(CommandSwerveDrivetrain drivetrain, String... cameraNames) {
     this.drivetrain = drivetrain;
-    // Rules for MegaTag1. It needs two or more tags.
+    // MegaTag1, for two or more tags. Its heading is a real measurement, so it can fix ours.
     PoseEstimateConfig megaTag1 =
         PoseEstimateConfig.defaultMT1()
             .withMinTagCount(2)
             // Past 4 meters a tag is too small in the picture to trust.
             .withMaxAvgTagDistance(4.0)
-            // How far off the position might be, in meters.
-            .withStdDevXY(0.5)
-            // How far off the heading might be, in radians. MegaTag1 measures heading for real,
-            // so we let it fix ours.
-            .withStdDevTheta(1.0);
-    // Rules for MegaTag2, for when there is one tag. It borrows our heading, so the defaults
-    // already ignore the heading it sends back.
+            // Standard deviations for one tag 1 meter away: meters, then radians.
+            .withStdDevXY(0.02)
+            .withStdDevTheta(0.06)
+            // Scale by distance squared, divided by the tag count.
+            .withStdDevDistanceScaling(2.0)
+            .withStdDevTagCountDivision(1.0);
+    // MegaTag2, for one tag. Its position is steadier, so it starts at half. It uses our heading,
+    // so the default leaves its heading untrusted.
     PoseEstimateConfig megaTag2 =
         PoseEstimateConfig.defaultMT2()
             .withMaxAvgTagDistance(4.0)
-            .withStdDevXY(0.5);
+            .withStdDevXY(0.01)
+            .withStdDevDistanceScaling(2.0)
+            .withStdDevTagCountDivision(1.0);
     for (String name : cameraNames) {
       Limelight camera =
           new Limelight(name)
@@ -258,13 +279,13 @@ public class Vision {
           </li>
           <li>
             <code>timestampSeconds</code> is when the picture was taken, a
-            little before now. The drivetrain uses it to place the sighting at
+            little before now. The drivetrain uses it to place the estimate at
             the right moment.
           </li>
         </ul>
         <p>
           You do not need to log anything. LimelightLib already records every
-          sighting it kept, every one it threw out, and the reason, under{" "}
+          estimate it kept, every one it threw out, and the reason, under{" "}
           <code>limelight_telemetry</code>.
         </p>
 
@@ -286,8 +307,8 @@ import java.util.List;
 import org.wpilib.command3.Scheduler;
 
 /**
- * Sends AprilTag sightings from every Limelight on the robot to the drivetrain's pose estimator,
- * so the camera pulls odometry back toward the truth. LimelightLib checks each sighting against
+ * Sends AprilTag pose estimates from every Limelight on the robot to the drivetrain's pose estimator,
+ * so the camera pulls odometry back toward the truth. LimelightLib checks each estimate against
  * the rules set here and scores how much to trust it.
  *
  * <p>A camera does not drive anything, so this is not a {@code Mechanism}. It runs from the
@@ -303,23 +324,26 @@ public class Vision {
    */
   public Vision(CommandSwerveDrivetrain drivetrain, String... cameraNames) {
     this.drivetrain = drivetrain;
-    // Rules for MegaTag1. It needs two or more tags.
+    // MegaTag1, for two or more tags. Its heading is a real measurement, so it can fix ours.
     PoseEstimateConfig megaTag1 =
         PoseEstimateConfig.defaultMT1()
             .withMinTagCount(2)
             // Past 4 meters a tag is too small in the picture to trust.
             .withMaxAvgTagDistance(4.0)
-            // How far off the position might be, in meters.
-            .withStdDevXY(0.5)
-            // How far off the heading might be, in radians. MegaTag1 measures heading for real,
-            // so we let it fix ours.
-            .withStdDevTheta(1.0);
-    // Rules for MegaTag2, for when there is one tag. It borrows our heading, so the defaults
-    // already ignore the heading it sends back.
+            // Standard deviations for one tag 1 meter away: meters, then radians.
+            .withStdDevXY(0.02)
+            .withStdDevTheta(0.06)
+            // Scale by distance squared, divided by the tag count.
+            .withStdDevDistanceScaling(2.0)
+            .withStdDevTagCountDivision(1.0);
+    // MegaTag2, for one tag. Its position is steadier, so it starts at half. It uses our heading,
+    // so the default leaves its heading untrusted.
     PoseEstimateConfig megaTag2 =
         PoseEstimateConfig.defaultMT2()
             .withMaxAvgTagDistance(4.0)
-            .withStdDevXY(0.5);
+            .withStdDevXY(0.01)
+            .withStdDevDistanceScaling(2.0)
+            .withStdDevTagCountDivision(1.0);
     for (String name : cameraNames) {
       Limelight camera =
           new Limelight(name)
@@ -391,7 +415,7 @@ public class Robot extends OpModeRobot {
           pose from both <code>limelight_telemetry/limelight/MT1_WPIBLUE</code>{" "}
           and <code>limelight_telemetry/limelight/MT2_WPIBLUE</code>. Each of
           those also has a <code>rejectionReasons</code> entry that says why a
-          sighting was thrown out.
+          estimate was thrown out.
         </p>
         <ol className="ml-5 list-decimal space-y-3">
           <li>Park about two meters from one tag.</li>
@@ -464,9 +488,9 @@ public class Robot extends OpModeRobot {
               "Why does addVisionMeasurement take estimate.timestampSeconds instead of the current time?",
             options: [
               "The current time is not available inside update()",
-              "The drivetrain rejects any sighting stamped with the current time",
+              "The drivetrain rejects any estimate stamped with the current time",
               "The timestamp tells the drivetrain which camera sent the picture",
-              "The picture was taken a little before your code saw it, so the sighting belongs to that moment",
+              "The picture was taken a little before your code saw it, so the estimate belongs to that moment",
             ],
             correctAnswer: 3,
             explanation:
