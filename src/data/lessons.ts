@@ -102,12 +102,15 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
   // Not a workshop. Side lessons for a team in a situation the bench course
   // does not assume, such as writing code before the robot exists. Each one
   // states its own prerequisites and nothing in Workshops 1 to 7 needs it.
+  // The AI lesson teaches an assistant that reads logs and never writes robot
+  // code: a fix nobody on the team can explain is a fix nobody can undo at an
+  // event.
   {
     id: "extras",
-    title: "Extras",
+    title: "Extras & AI",
     num: "EX",
     blurb:
-      "Side lessons outside the bench course, starting with simulating a mechanism you have not built yet.",
+      "Side lessons outside the bench course: simulating a mechanism you have not built yet, and an AI assistant that reads your logs and changes nothing.",
     unfinished: "Still being written. Rough draft based on current code.",
   },
 ];
@@ -288,6 +291,15 @@ export const LESSONS: ReadonlyArray<Lesson> = [
     slug: "/mechanism-simulation",
     title: "Mechanism Simulation",
     shortLabel: "Mechanism Sim",
+    section: "extras",
+    optional: true,
+  },
+
+  // The AI lesson. The assistant reads logs and never edits the project.
+  // AI Tuning Review was cut and AI Match Review folded in, December 2026.
+  {
+    slug: "/ai-log-review",
+    title: "AI Log Review",
     section: "extras",
     optional: true,
   },

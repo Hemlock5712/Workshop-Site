@@ -178,12 +178,20 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       // The Gemini-backed workshop chat was retired: a RAG index of these
-      // pages went stale faster than the pages did, and the lesson now
-      // teaches students to point Claude Code or Copilot at their own
-      // project instead. Same reasoning as above — old links redirect.
+      // pages went stale faster than the pages did. Its successor,
+      // /ai-coding-assistant, taught an assistant to write robot code, and
+      // was retired in December 2026 for AI Log Review, where the
+      // assistant reads logs and never writes code. Both old slugs go
+      // straight to that lesson, so neither chains through
+      // the other.
       {
         source: "/ai-assistant",
-        destination: "/ai-coding-assistant",
+        destination: "/ai-log-review",
+        permanent: true,
+      },
+      {
+        source: "/ai-coding-assistant",
+        destination: "/ai-log-review",
         permanent: true,
       },
       // The glossary page was a second copy of every definition, kept in sync

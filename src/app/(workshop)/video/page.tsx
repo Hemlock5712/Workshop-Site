@@ -29,25 +29,68 @@ interface VideoGroup {
   videos: Video[];
 }
 
+// The release the videos are uploaded to, read through the API so the page
+// knows which ones exist.
+const RELEASE_API =
+  "https://api.github.com/repos/Hemlock5712/Workshop-Site/releases/tags/video-series";
+
+/** Re-read the release list at most once an hour. */
+const REVALIDATE = 3600;
+
+/**
+ * The `.mp4` names uploaded to the release, or null if GitHub could not be
+ * reached. A lesson whose video has not been made yet has no asset, and its
+ * tile used to request a file that 404s, which also fails the UI audit. So
+ * the page shows only uploaded videos: a new lesson needs no edit here, and
+ * its tile appears within the hour after its upload.
+ */
+async function uploadedVideos(): Promise<Set<string> | null> {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "Workshop-Site",
+  };
+  // Optional, as in `api/github`: it lifts the limit from 60 to 5,000 an hour.
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  try {
+    const response = await fetch(RELEASE_API, {
+      headers,
+      next: { revalidate: REVALIDATE },
+    });
+    if (!response.ok) return null;
+    const release = (await response.json()) as { assets?: { name: string }[] };
+    return new Set((release.assets ?? []).map((asset) => asset.name));
+  } catch {
+    return null;
+  }
+}
+
 // One video per lesson, named for its slug, grouped the way the course is.
 // Derived from `lessons.ts`, so adding or renaming a lesson needs no edit
 // here: its video is `videos-next/out/<slug>.mp4`, uploaded to the release.
-const GROUPS: VideoGroup[] = SECTIONS.map((section) => ({
-  // "00" (Getting Started) and "EX" (Extras) are not numbered workshops.
-  heading:
-    Number(section.num) > 0
-      ? `Workshop ${Number(section.num)} · ${section.title}`
-      : section.title,
-  videos: LESSONS.filter((lesson) => lesson.section === section.id).map(
-    (lesson) => ({
-      file: `${lesson.slug.slice(1)}.mp4`,
-      title: lesson.title,
-    })
-  ),
-})).filter((group) => group.videos.length > 0);
-const VIDEO_COUNT = GROUPS.reduce((n, g) => n + g.videos.length, 0);
+// When GitHub cannot be reached, every lesson is listed, as before.
+function videoGroups(uploaded: Set<string> | null): VideoGroup[] {
+  return SECTIONS.map((section) => ({
+    // "00" (Getting Started) and "EX" (Extras) are not numbered workshops.
+    heading:
+      Number(section.num) > 0
+        ? `Workshop ${Number(section.num)} · ${section.title}`
+        : section.title,
+    videos: LESSONS.filter((lesson) => lesson.section === section.id)
+      .map((lesson) => ({
+        file: `${lesson.slug.slice(1)}.mp4`,
+        title: lesson.title,
+      }))
+      .filter((video) => uploaded === null || uploaded.has(video.file)),
+  })).filter((group) => group.videos.length > 0);
+}
 
-export default function VideoPreviewPage() {
+export default async function VideoPreviewPage() {
+  const GROUPS = videoGroups(await uploadedVideos());
+  const VIDEO_COUNT = GROUPS.reduce((n, g) => n + g.videos.length, 0);
+
   return (
     <div className="px-6 pb-24 pt-14 md:px-12 lg:px-[76px]">
       <header className="measure">
