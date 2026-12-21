@@ -60,6 +60,26 @@ export default function AILogReview() {
       ]}
       time="25 minutes"
     >
+      <Box
+        variant="alert-danger"
+        tag="AI and code"
+        title="AI code on the robot"
+      >
+        <p>
+          We recommend AI for reading logs, coming up with ideas, and getting
+          unstuck. We do not allow code written by AI on the robot unless a
+          student has read every line and typed it in by hand.
+        </p>
+        <p className="mt-3">
+          Pasting AI code to make the robot do something advanced is tempting.
+          It bloats the project, and when it breaks, nobody on the team knows
+          what is going on. In an offseason test, our team built the same new
+          features twice. The AI version came to about 6,500 lines. The
+          hand-written version was about 2,000, and the two worked the same on
+          the robot.
+        </p>
+      </Box>
+
       <p>
         A log from one short run holds thousands of values. The hard part is
         knowing where to look. An <strong>AI assistant</strong> can read the
@@ -150,8 +170,7 @@ export default function AILogReview() {
           </li>
           <li>
             Click <strong>Code</strong>, the <code>&lt;/&gt;</code> button in
-            the top right corner. The regular chat cannot open a project, so
-            this lesson always happens in Code.
+            the top right corner. The regular chat cannot open a project.
             <ImageBlock
               src="/images/ai-log-review/code-tab.png"
               maxWidth={420}
@@ -198,9 +217,7 @@ export default function AILogReview() {
         </p>
         <p>
           The settings file stops Claude Code from editing anything in the
-          project. Every change stays with a student who can explain it. At an
-          event, nobody can fix code between matches that nobody on the team
-          understands.
+          project, so the rule at the top of this page holds even by accident.
         </p>
       </LessonSection>
 
@@ -231,24 +248,19 @@ time, and say whether it is in the log or a guess about why.
 Then list what you could not check.`}
         />
         <p>
-          The last line of that prompt matters as much as the first. The scan
-          looks for a battery voltage and a loop time, and your log has neither,
-          so both come back on the could-not-check list. That does not mean the
-          battery was fine. It means nobody recorded it.
+          The scan looks for a battery voltage and a loop time, and your log has
+          neither, so both come back on the could-not-check list. That does not
+          mean the battery was fine. It means nobody recorded it.
         </p>
       </LessonSection>
 
       <LessonSection id="check-one-answer" title="Check one answer">
-        <ol className="ml-5 list-decimal space-y-3">
-          <li>
-            Open the same file in AdvantageScope. Pick one line from the
-            assistant&apos;s answers and ask it for that exact topic and time.
-          </li>
-          <li>
-            Plot that topic and move the cursor to that time.{" "}
-            <strong>You should see:</strong> the value the assistant reported.
-          </li>
-        </ol>
+        <p>
+          Pick one line from the assistant&apos;s answers and ask it for that
+          exact topic and time. Open the same file in AdvantageScope, plot that
+          topic, and move the cursor to that time.{" "}
+          <strong>You should see:</strong> the value the assistant reported.
+        </p>
         <p>
           The two times may differ a little, since each program picks its own
           zero. When the check fails, it usually fails in one of three ways.
@@ -294,10 +306,9 @@ Then list what you could not check.`}
         <Split>
           <ProseBlock>
             <p>
-              At an event, a log is the only record of what the robot did on the
-              field. The skill is the same. Only the file comes from the robot.
-              Try it on a practice match in the shop before you rely on it in
-              the pits.
+              At an event, the log comes off the robot instead of out of your
+              project. Try it on a practice match in the shop before you rely on
+              it in the pits.
             </p>
           </ProseBlock>
           <MarginNote label="Rules">
