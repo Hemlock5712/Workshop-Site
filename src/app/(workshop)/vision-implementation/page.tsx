@@ -10,78 +10,67 @@ import { lessonMetadata } from "@/lib/lessonMetadata";
 export const metadata = lessonMetadata("/vision-implementation");
 
 /**
- * Rewritten September 2026 for LimelightLib 2, and split: the bench half now
- * lives at `/vision-hardware`, restored from the January 2026 `/vision-options`
- * page. This page is the code.
+ * December 2026: rewritten onto LimelightLib 2's own tools. The library now
+ * does the work the September page did by hand, so `Vision` shrank from a
+ * solver choice, a hand-rolled gate, a hand-rolled standard deviation and its
+ * own log keys to one `PoseEstimateConfig` and one loop. The same shape is
+ * Limelight's in their WPILib driver PR (allwpilib#9845, open, December 2026):
+ * a config attached with `withPoseEstimateConfigMT2`, the shared heading, and
+ * `readAcceptedPoseEstimates` drained into `addVisionMeasurement` with the
+ * estimate's own `stdDevs`.
  *
- * The install step changed shape, and the API changed with it. LimelightLib 2
- * ships as a real vendordep, and there is no `LimelightHelpers` class in the
- * jar at all. Everything is `com.limelightvision.*`. So the old lesson's "copy
- * this file into src/main/java/frc/robot" step is gone, and with it
- * `getBotPoseEstimate_wpiBlue`, `SetRobotOrientation_NoFlush`, `Flush()` and
- * `validPoseEstimate`.
+ * VENDORDEP: this needs `2027.1.9-alpha7` or later. Read off the
+ * limelightlib-public Maven sources jar, not from memory:
+ *   - `com.limelightvision.sim` (`LimelightSim`, `LimelightHardware`) first
+ *     ships in `2027.1.0-alpha7`. `2.0.0-beta9-alpha7`, which `swerve-vision`
+ *     pins today, has no sim package.
+ *   - `2027.1.9` swapped `getPoseEstimate(frame, type)` to
+ *     `getPoseEstimate(type, frame)`. The old page and the `swerve-vision`,
+ *     `swerve-align-to-tag` and `swerve-vision-shooting` branches call the old
+ *     order and stop compiling on the bump. This page no longer calls it.
+ * The file is still `LimelightLib-alpha7.json`; re-check it when the alpha
+ * moves.
  *
- * PIN THE ALPHA. The vendordep is published per WPILib alpha, and the file is
- * NOT called `LimelightLib.json`:
- *   .../limelightlib-public/LimelightLib-alpha7.json    2.0.0-beta9-alpha7
- *   .../limelightlib-public/LimelightLib-alpha5-6.json  older
- * A bare `LimelightLib.json` 404s, as does the whole Pages root, so a wrong
- * URL here is a lesson a student cannot start. Re-check the filename when the
- * alpha moves.
+ * API used, all in 2027.1.9:
+ *   new Limelight(name).withPoseEstimateConfigMT2(cfg)   returns this
+ *   PoseEstimateConfig.defaultMT2()      xy 0.3, no gates, heading UNTRUSTED,
+ *                                        distance^1, tagCount^0.5 (count > 1)
+ *   .withMaxAvgTagDistance(m) .withStdDevXY(m)            copies
+ *   Limelight.setSharedRobotOrientation(Rotation2d)        static, flushes
+ *   camera.readAcceptedPoseEstimates(MT2_WPIBLUE)          drains the queue,
+ *                                        isValid() only, sorted by timestamp
+ *   PoseEstimate.pose / .timestampSeconds / .stdDevs (Vector<N3>)
+ *   camera.logTelemetry()   Telemetry under limelight/<name>: MT2_WPIBLUE/
+ *                           accepted, rejected, rejectionReasons; counts/*
+ *   new LimelightSim(camera, LimelightHardware.LIMELIGHT_4)
+ *     .withCameraPose(Pose3d) .withFieldMap(FieldMap)  .update(Pose2d)
+ *     .logTelemetry()   under limelight_sim/<name>
+ *   FieldMap.fromDeployDirectory("field")   reads deploy/field.fmap
+ * Cameras follow the shared heading unless told not to, so the old
+ * `setUseSharedOrientation(true)` line went.
  *
- * API verified against the alpha7 jar, not from memory. Note that alpha7
- * FLATTENED the nested types: `Limelight.PoseEstimate` and friends are now
- * top-level `com.limelightvision.PoseEstimate`, `LimelightResults`,
- * `PoseEstimateType`. Two more renames came with it, so beta2 sample code does
- * not compile here.
- *   new Limelight(String)                       ctor applies defaultMT1/MT2
- *   camera.setUseSharedOrientation(boolean)
- *   Limelight.setSharedRobotOrientation(double) static, reaches every camera
- *   camera.readResultsQueue() -> LimelightResults[]
- *   camera.getPoseEstimate(LimelightResults, PoseEstimateType)
- *   PoseEstimate.pose / .timestampSeconds / .fieldedTagCount
- *                .avgTagDistanceMeters / .rejectionFlags / .isMT2()
- *   PoseEstimateConfig.describeRejection(int)
- * Gone since beta2: `LimelightResults.botPoseTagCount` (pick the solver off
- * `fieldedTagCount` instead) and `PoseEstimate.isMegaTag2()` (now `isMT2()`).
- * `defaultMT1()` still gates a lone tag at 3.0 m and 0.7 ambiguity.
+ * MegaTag2 only, on purpose. The September page asked MegaTag1 first and fell
+ * back to MegaTag2 under two tags. Both defaults leave the heading UNTRUSTED,
+ * so MegaTag1 only ever added a position solve, and Limelight's own examples
+ * fuse MegaTag2 alone.
  *
- * November 2026: the page has a branch again, `swerve-vision`, one commit on
- * `swerve-bline`. `3-Limelight`, which carried the copied
- * `LimelightHelpers.java`, was deleted later that month. `Vision` is a field on
- * `Robot` rather than a static `registerAll`, because `/align-to-tag` asks it
- * what one tag says. The class is `Vision` rather than `Limelight` because the
- * library now owns that name.
+ * The trust number stays the owner's 0.5 (Recording 13 follow-up), but the
+ * library's formula is 0.5 x distance / sqrt(tags), not / tags. The share rule
+ * 0.1 / (0.1 + stdDev) was measured on `swerve-vision` in sim and is
+ * unchanged.
  *
- * The install section went the same month: `1-Swerve` ships the LimelightLib
- * vendordep, so the pinned URL above now matters to whoever maintains that
- * branch, not to a student.
+ * The simulator's "true" pose is the drivetrain's own estimate. Phoenix sim
+ * odometry is exact, so that is the truth until vision nudges it; the nudges
+ * are noise around itself and too small to see in a session. Good enough to
+ * watch the gates; not a test of whether vision corrects drift.
  *
- * Owner's review, November 2026 (Recording 13): `Vision` is built up in six
- * steps instead of pasted whole, with the explanation beside each step and the
- * long bullet list gone. The trust numbers moved out of constants and into
- * `addFrame`, the heading ternary became an `if`, and `addFrame` logs
- * `Vision/Accepted`, `Vision/TagCount` and `Vision/Pose` through Telemetry
- * (not AdvantageKit, which the course does not use), so Check your work reads
- * the log.
- *
- * Same review, the owner's follow-up: nobody knew where the old 0.333, 1.5 and
- * 1.2 power came from, so the formula was replaced by one a student can reason
- * about, `0.5 * distance / tagCount`. The share-per-picture rule on the page,
- * 0.1 / (0.1 + stdDev), is WPILib's closed-form gain with Phoenix's default
- * 0.1 odometry standard deviation, and it was measured on `swerve-vision` in
- * simulation: one `addVisionMeasurement` a meter away moved the pose 0.100 at
- * 0.9, 0.500 at 0.1, 0.167 at 0.5 and 0.048 at 2.0. The 0.5 and 1.0 starting
- * points are not tuned on a robot.
- *
- * November 2026, the fold: `DriveMechanism` is gone from the swerve chain and
- * `CommandSwerveDrivetrain` is the mechanism, so `Vision`'s field and
- * constructor take that class. `getPose()` is the project's own method on it,
- * and `addVisionMeasurement` is the Phoenix drivetrain's, called directly.
- * Packages moved: `Vision` and the drivetrain are both in
- * `first.robot.mechanisms`, so `Vision` needs no import for it. Nothing else
- * in `Vision` changed. The MegaTag2 comment in two blocks was also re-wrapped
- * to match the branch, which it had not.
+ * NOT YET DONE (needs a person with network access):
+ *   - Bump the vendordep on `swerve-project` and rebuild every branch above.
+ *   - Add `src/main/deploy/field.fmap` to `swerve-vision`.
+ *   - `swerve-align-to-tag` logs PoseFromTag<id> off `frame.fiducialTargets`
+ *     inside `addFrame`; there is no `addFrame` now. Move that loop onto
+ *     `estimate.getFieldedFiducials()` and update `/align-to-tag`.
+ *   - None of this is built or run. Build the branch and run sim before merge.
  */
 export default function VisionImplementation() {
   return (
@@ -98,23 +87,19 @@ export default function VisionImplementation() {
           corrects drift, not a wrong wheel radius.
         </>,
         <>The swerve project.</>,
-        <>An AprilTag. A printed one on a wall works.</>,
+        <>An AprilTag for the robot check. A printed one on a wall works.</>,
       ]}
       branch="swerve-vision"
-      time="14 minutes"
+      time="12 minutes"
     >
-      <Box variant="alert-warning" title="No camera in simulation">
-        <p>
-          None of this runs in the simulator, because there is no camera. Check
-          this page on the real robot.
-        </p>
-      </Box>
-
       <LessonSection id="the-vision-class" title="The Vision class">
         <p>
           The swerve project comes with LimelightLib installed, the same way it
           comes with Phoenix 6 and BLine. It gives you{" "}
-          <code>com.limelightvision.Limelight</code>, one object per camera.
+          <code>com.limelightvision.Limelight</code>, one object per camera, and
+          that object already knows how to filter its own sightings and say how
+          much to trust each one. Our job is to tell it our rules and pass along
+          what it accepts.
         </p>
         <DocumentationButton
           href="https://docs.limelightvision.io/docs/docs-limelight/apis/limelight-lib"
@@ -123,9 +108,8 @@ export default function VisionImplementation() {
         />
         <p>
           Create <code>src/main/java/first/robot/mechanisms/Vision.java</code>.
-          We will build it up a few lines at a time. Start with a class that
-          remembers the drivetrain and makes one <code>Limelight</code> object
-          per camera name.
+          Start with a class that remembers the drivetrain and makes one{" "}
+          <code>Limelight</code> per camera name.
         </p>
         <CodeBlock
           language="java"
@@ -151,97 +135,42 @@ public class Vision {
         />
 
         <p>
-          Next, add an <code>update()</code> method that runs every loop. A
-          camera drives nothing, so <code>Vision</code> is not a mechanism. The
-          constructor hands <code>update()</code> to the scheduler instead.
+          The camera can solve a picture two ways. MegaTag1 works out position
+          and heading from the tags alone and needs two tags to do it well.
+          MegaTag2 takes the heading we send it as given and solves only
+          position, so one tag is enough. Our gyro already knows the heading
+          better than any picture, so we use MegaTag2 for everything.
+        </p>
+        <p>
+          A <code>PoseEstimateConfig</code> holds the rules for one solver.
+          Start from Limelight&apos;s MegaTag2 defaults and change two things.
         </p>
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
-          highlightLines={[5, 6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]}
+          highlightLines={[3, 4, 5, 6, 7, 8, 9, 10, 11, 13]}
           code={`  public Vision(CommandSwerveDrivetrain drivetrain, String... cameraNames) {
     this.drivetrain = drivetrain;
+    // The rules for every MegaTag2 sighting, starting from Limelight's defaults.
+    PoseEstimateConfig trust =
+        PoseEstimateConfig.defaultMT2()
+            // Past 4 meters a tag is too small in the picture to trust.
+            .withMaxAvgTagDistance(4.0)
+            // How far off one tag one meter away might be, in meters. The library grows it with
+            // distance and shrinks it with more tags. Bigger means calmer. If the pose jumps
+            // around on your robot, raise it.
+            .withStdDevXY(0.5);
     for (String name : cameraNames) {
-      Limelight camera = new Limelight(name);
-      // Read the heading that update() shares, for MegaTag2.
-      camera.setUseSharedOrientation(true);
+      Limelight camera = new Limelight(name).withPoseEstimateConfigMT2(trust);
       cameras.add(camera);
     }
-    Scheduler.getDefault().addPeriodic(() -> update());
-  }
-
-  private void update() {
-    // One write reaches every camera that reads the shared heading.
-    Limelight.setSharedRobotOrientation(drivetrain.getPose().getRotation().getDegrees());
-
-    for (Limelight camera : cameras) {
-      // Every frame since the last loop, so none is skipped and none is used twice.
-      for (LimelightResults frame : camera.readResultsQueue()) {
-        addFrame(camera, frame);
-      }
-    }
   }`}
         />
         <p>
-          <code>update()</code> first tells every camera which way the robot is
-          facing. Then it walks <code>readResultsQueue()</code>, which hands
-          back every frame that arrived since the last call, and passes each one
-          to <code>addFrame</code>. We will write <code>addFrame</code> next, in
-          four pieces.
-        </p>
-
-        <p>
-          The camera can solve a frame two ways. MegaTag1 solves position and
-          heading from the tags alone, and needs two or more tags to do it well.
-          MegaTag2 takes the heading you shared as given and solves only
-          position, so one tag is enough.
-        </p>
-        <CodeBlock
-          language="java"
-          filename="src/main/java/first/robot/mechanisms/Vision.java"
-          code={`  private void addFrame(Limelight camera, LimelightResults frame) {
-    // MegaTag1 solves position and heading from the tags alone. It needs two tags to do it well.
-    PoseEstimate estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT1_WPIBLUE);
-    if (estimate.fieldedTagCount < 2) {
-      // With one tag, ask again as MegaTag2. It takes our heading as given and solves only
-      // position.
-      estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT2_WPIBLUE);
-    }
-  }`}
-        />
-
-        <p>
-          Not every frame is worth using. <code>rejectionFlags</code> is the
-          library&apos;s own verdict, and zero means it found nothing wrong. We
-          also skip any frame whose tags average more than 4 meters away. Log
-          the result so you can watch it, then stop if the frame was not
-          accepted.
-        </p>
-        <CodeBlock
-          language="java"
-          filename="src/main/java/first/robot/mechanisms/Vision.java"
-          code={`    // ... inside addFrame, under the if
-
-    // Zero flags means the library found nothing wrong with the frame. Past 4 meters a tag is too
-    // small in the picture to trust.
-    boolean accepted = estimate.rejectionFlags == 0 && estimate.avgTagDistanceMeters <= 4.0;
-
-    // Watch these in AdvantageScope. Pose is where the camera says the robot is.
-    TelemetryTable table = Telemetry.getTable("Vision");
-    table.log("Accepted", accepted);
-    table.log("TagCount", estimate.fieldedTagCount);
-    if (!accepted) {
-      return;
-    }
-    table.log("Pose", estimate.pose);`}
-        />
-
-        <p>
-          Each sighting goes in with a standard deviation, which says how far
-          off it might be. That number decides how far one picture moves the
-          pose toward where the camera says the robot is. The drivetrain trusts
-          its own wheels to 0.1, so the share is 0.1 / (0.1 + standard
-          deviation).
+          Every sighting goes in with a standard deviation, which says how far
+          off it might be. It decides how far one picture moves the pose toward
+          where the camera says the robot is. The drivetrain trusts its own
+          wheels to 0.1, so the share is 0.1 / (0.1 + standard deviation).
         </p>
         <ul className="ml-5 list-disc space-y-2">
           <li>0.1 moves the pose halfway to the camera&apos;s answer.</li>
@@ -249,46 +178,124 @@ public class Vision {
           <li>0.9 moves it a tenth of the way.</li>
         </ul>
         <p>
-          A small number makes the pose jump around with every noisy picture,
-          and a big one keeps it calm but slow to correct. We start at 0.5 for
-          one tag one meter away. The number grows with distance, because a far
-          tag is a worse measurement. More tags shrink it, because several tags
-          agree with each other. If the pose jumps around on your robot, raise
-          the 0.5.
+          The library works the number out for each picture: 0.5 times the
+          tags&apos; distance in meters, divided by the square root of the tag
+          count. One tag two meters away gets 1.0. Four tags two meters away get
+          0.5. The defaults also give heading a huge standard deviation, because
+          MegaTag2&apos;s heading is our own heading coming back, and the
+          estimator should ignore it.
         </p>
-        <CodeBlock
-          language="java"
-          filename="src/main/java/first/robot/mechanisms/Vision.java"
-          code={`    // A standard deviation says how far off a sighting might be, and it sets how far each picture
-    // moves the pose toward where the camera says the robot is. That share is 0.1 / (0.1 + stdDev):
-    // 0.1 moves it halfway, 0.5 a sixth of the way, 0.9 a tenth. Bigger means calmer.
-    // Start at 0.5 for one tag one meter away. Trust a far tag less and several tags more.
-    double xyStdDev = 0.5 * estimate.avgTagDistanceMeters / estimate.fieldedTagCount; // meters
-    double headingStdDev =
-        1.0 * estimate.avgTagDistanceMeters / estimate.fieldedTagCount; // radians
-    if (estimate.isMT2()) {
-      // MegaTag2 solved from our own heading, so its heading is not a new measurement. A huge
-      // number tells the estimator to ignore it.
-      headingStdDev = 9_999_999;
-    }`}
-        />
 
         <p>
-          Last, hand the sighting to the drivetrain. It takes{" "}
-          <code>estimate.timestampSeconds</code>, not the current time, because
-          the picture was taken before your code saw it.
+          Next, the loop. A camera drives nothing, so <code>Vision</code> is not
+          a mechanism. The constructor hands <code>update()</code> to the
+          scheduler instead, which runs it every loop in every mode.
         </p>
         <CodeBlock
           language="java"
           filename="src/main/java/first/robot/mechanisms/Vision.java"
-          code={`    // The picture's own timestamp: the estimator winds back to when it was taken.
-    drivetrain.addVisionMeasurement(
-        estimate.pose,
-        estimate.timestampSeconds,
-        VecBuilder.fill(xyStdDev, xyStdDev, headingStdDev));
+          code={`    // ... the end of the constructor, after the loop
+    Scheduler.getDefault().addPeriodic(() -> update());
   }
-}`}
+
+  private void update() {
+    Pose2d pose = drivetrain.getPose();
+    // MegaTag2 needs the heading. One write reaches every camera.
+    Limelight.setSharedRobotOrientation(pose.getRotation());
+
+    for (Limelight camera : cameras) {
+      // Every picture since the last loop that passed the rules, oldest first.
+      PoseEstimate[] accepted = camera.readAcceptedPoseEstimates(PoseEstimateType.MT2_WPIBLUE);
+      for (PoseEstimate estimate : accepted) {
+        // The picture's own timestamp and the library's own standard deviations.
+        drivetrain.addVisionMeasurement(estimate.pose, estimate.timestampSeconds, estimate.stdDevs);
+      }
+      // Accepted and rejected poses, and why, under limelight/<camera name>.
+      camera.logTelemetry();
+    }
+  }`}
         />
+        <p>
+          <code>readAcceptedPoseEstimates</code> hands back every picture that
+          arrived since the last call, so none is skipped and none is used
+          twice, and drops the ones that broke a rule. Each one carries{" "}
+          <code>timestampSeconds</code>, when the picture was taken, which is
+          earlier than now. The estimator winds back to that moment to place it.{" "}
+          <code>logTelemetry()</code> writes what the camera saw, what it threw
+          out and the reason, so you never have to log it yourself.
+        </p>
+      </LessonSection>
+
+      <LessonSection id="simulation" title="See it in simulation">
+        <p>
+          LimelightLib comes with a pretend camera, <code>LimelightSim</code>.
+          It looks at the field from wherever the robot is, finds the tags a
+          real camera would see, and sends pictures over the same NetworkTables
+          keys. Your <code>Limelight</code> cannot tell the difference, so the
+          code above runs unchanged.
+        </p>
+        <p>
+          The pretend camera needs to know where the tags are. Download the
+          season&apos;s field map (an <code>.fmap</code> file) from
+          Limelight&apos;s downloads page and save it as{" "}
+          <code>src/main/deploy/field.fmap</code>.
+        </p>
+        <p>
+          Then make one pretend camera per real one, only in simulation, and
+          move it every loop.
+        </p>
+        <CodeBlock
+          language="java"
+          filename="src/main/java/first/robot/mechanisms/Vision.java"
+          highlightLines={[
+            4, 6, 7, 8, 15, 16, 17, 18, 19, 20, 21, 30, 31, 32, 33, 34, 35,
+          ]}
+          code={`public class Vision {
+  private final CommandSwerveDrivetrain drivetrain;
+  private final List<Limelight> cameras = new ArrayList<>();
+  private final List<LimelightSim> simCameras = new ArrayList<>();
+
+  // Where the camera sits on the robot, for the simulator only: meters forward, left and up from
+  // the center. On the robot, the camera's web interface holds this.
+  private final Pose3d simCameraOnRobot = new Pose3d(0.3, 0.0, 0.25, Rotation3d.ZERO);
+
+  public Vision(CommandSwerveDrivetrain drivetrain, String... cameraNames) {
+    // ... the trust rules, unchanged
+    for (String name : cameraNames) {
+      Limelight camera = new Limelight(name).withPoseEstimateConfigMT2(trust);
+      cameras.add(camera);
+      if (Utils.isSimulation()) {
+        // A pretend Limelight 4 that answers to the same name.
+        simCameras.add(
+            new LimelightSim(camera, LimelightHardware.LIMELIGHT_4)
+                .withCameraPose(simCameraOnRobot)
+                .withFieldMap(FieldMap.fromDeployDirectory("field")));
+      }
+    }
+    Scheduler.getDefault().addPeriodic(() -> update());
+  }
+
+  private void update() {
+    Pose2d pose = drivetrain.getPose();
+    Limelight.setSharedRobotOrientation(pose.getRotation());
+
+    // The simulator's robot is exactly where its wheels say, so the drivetrain's pose is the
+    // truth. Take a picture from there. Never runs on the robot: the list is empty.
+    for (LimelightSim simCamera : simCameras) {
+      simCamera.update(pose);
+      simCamera.logTelemetry();
+    }
+
+    // ... the camera loop, unchanged
+  }`}
+        />
+        <Box variant="alert-info" title="What the simulator can show">
+          <p>
+            The simulator shows the rules working: which pictures pass, which
+            fail and why. It cannot show vision fixing drift, because the
+            simulated wheels never slip. That part needs the real robot.
+          </p>
+        </Box>
 
         <p>The finished file, with its imports:</p>
         <CodeBlock
@@ -298,27 +305,38 @@ public class Vision {
           collapsed
           code={`package first.robot.mechanisms;
 
+import com.ctre.phoenix6.Utils;
+import com.limelightvision.FieldMap;
 import com.limelightvision.Limelight;
-import com.limelightvision.LimelightResults;
 import com.limelightvision.PoseEstimate;
+import com.limelightvision.PoseEstimateConfig;
 import com.limelightvision.PoseEstimateType;
+import com.limelightvision.sim.LimelightHardware;
+import com.limelightvision.sim.LimelightSim;
 import java.util.ArrayList;
 import java.util.List;
 import org.wpilib.command3.Scheduler;
-import org.wpilib.math.linalg.VecBuilder;
-import org.wpilib.telemetry.Telemetry;
-import org.wpilib.telemetry.TelemetryTable;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
 
 /**
  * Feeds AprilTag sightings from every Limelight on the robot into the drivetrain's pose estimator,
- * so the camera pulls odometry back toward the truth.
+ * so the camera pulls odometry back toward the truth. LimelightLib filters each sighting and works
+ * out how much to trust it; this class sets the rules and passes along what passes.
  *
  * <p>A camera drives nothing, so this is not a {@code Mechanism}. It runs from the scheduler's
- * periodic list instead, every loop and in every mode.
+ * periodic list instead, every loop and in every mode. In simulation it also runs one pretend
+ * camera per real one.
  */
 public class Vision {
   private final CommandSwerveDrivetrain drivetrain;
   private final List<Limelight> cameras = new ArrayList<>();
+  private final List<LimelightSim> simCameras = new ArrayList<>();
+
+  // Where the camera sits on the robot, for the simulator only: meters forward, left and up from
+  // the center. On the robot, the camera's web interface holds this.
+  private final Pose3d simCameraOnRobot = new Pose3d(0.3, 0.0, 0.25, Rotation3d.ZERO);
 
   /**
    * @param drivetrain the drivetrain whose pose estimate the cameras correct
@@ -326,67 +344,51 @@ public class Vision {
    */
   public Vision(CommandSwerveDrivetrain drivetrain, String... cameraNames) {
     this.drivetrain = drivetrain;
+    // The rules for every MegaTag2 sighting, starting from Limelight's defaults.
+    PoseEstimateConfig trust =
+        PoseEstimateConfig.defaultMT2()
+            // Past 4 meters a tag is too small in the picture to trust.
+            .withMaxAvgTagDistance(4.0)
+            // How far off one tag one meter away might be, in meters. The library grows it with
+            // distance and shrinks it with more tags. Bigger means calmer. If the pose jumps
+            // around on your robot, raise it.
+            .withStdDevXY(0.5);
     for (String name : cameraNames) {
-      Limelight camera = new Limelight(name);
-      // Read the heading that update() shares, for MegaTag2.
-      camera.setUseSharedOrientation(true);
+      Limelight camera = new Limelight(name).withPoseEstimateConfigMT2(trust);
       cameras.add(camera);
+      if (Utils.isSimulation()) {
+        // A pretend Limelight 4 that answers to the same name.
+        simCameras.add(
+            new LimelightSim(camera, LimelightHardware.LIMELIGHT_4)
+                .withCameraPose(simCameraOnRobot)
+                .withFieldMap(FieldMap.fromDeployDirectory("field")));
+      }
     }
     Scheduler.getDefault().addPeriodic(() -> update());
   }
 
   private void update() {
-    // One write reaches every camera that reads the shared heading.
-    Limelight.setSharedRobotOrientation(drivetrain.getPose().getRotation().getDegrees());
+    Pose2d pose = drivetrain.getPose();
+    // MegaTag2 needs the heading. One write reaches every camera.
+    Limelight.setSharedRobotOrientation(pose.getRotation());
+
+    // The simulator's robot is exactly where its wheels say, so the drivetrain's pose is the
+    // truth. Take a picture from there. Never runs on the robot: the list is empty.
+    for (LimelightSim simCamera : simCameras) {
+      simCamera.update(pose);
+      simCamera.logTelemetry();
+    }
 
     for (Limelight camera : cameras) {
-      // Every frame since the last loop, so none is skipped and none is used twice.
-      for (LimelightResults frame : camera.readResultsQueue()) {
-        addFrame(camera, frame);
+      // Every picture since the last loop that passed the rules, oldest first.
+      PoseEstimate[] accepted = camera.readAcceptedPoseEstimates(PoseEstimateType.MT2_WPIBLUE);
+      for (PoseEstimate estimate : accepted) {
+        // The picture's own timestamp and the library's own standard deviations.
+        drivetrain.addVisionMeasurement(estimate.pose, estimate.timestampSeconds, estimate.stdDevs);
       }
+      // Accepted and rejected poses, and why, under limelight/<camera name>.
+      camera.logTelemetry();
     }
-  }
-
-  private void addFrame(Limelight camera, LimelightResults frame) {
-    // MegaTag1 solves position and heading from the tags alone. It needs two tags to do it well.
-    PoseEstimate estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT1_WPIBLUE);
-    if (estimate.fieldedTagCount < 2) {
-      // With one tag, ask again as MegaTag2. It takes our heading as given and solves only
-      // position.
-      estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT2_WPIBLUE);
-    }
-
-    // Zero flags means the library found nothing wrong with the frame. Past 4 meters a tag is too
-    // small in the picture to trust.
-    boolean accepted = estimate.rejectionFlags == 0 && estimate.avgTagDistanceMeters <= 4.0;
-
-    // Watch these in AdvantageScope. Pose is where the camera says the robot is.
-    TelemetryTable table = Telemetry.getTable("Vision");
-    table.log("Accepted", accepted);
-    table.log("TagCount", estimate.fieldedTagCount);
-    if (!accepted) {
-      return;
-    }
-    table.log("Pose", estimate.pose);
-
-    // A standard deviation says how far off a sighting might be, and it sets how far each picture
-    // moves the pose toward where the camera says the robot is. That share is 0.1 / (0.1 + stdDev):
-    // 0.1 moves it halfway, 0.5 a sixth of the way, 0.9 a tenth. Bigger means calmer.
-    // Start at 0.5 for one tag one meter away. Trust a far tag less and several tags more.
-    double xyStdDev = 0.5 * estimate.avgTagDistanceMeters / estimate.fieldedTagCount; // meters
-    double headingStdDev =
-        1.0 * estimate.avgTagDistanceMeters / estimate.fieldedTagCount; // radians
-    if (estimate.isMT2()) {
-      // MegaTag2 solved from our own heading, so its heading is not a new measurement. A huge
-      // number tells the estimator to ignore it.
-      headingStdDev = 9_999_999;
-    }
-
-    // The picture's own timestamp: the estimator winds back to when it was taken.
-    drivetrain.addVisionMeasurement(
-        estimate.pose,
-        estimate.timestampSeconds,
-        VecBuilder.fill(xyStdDev, xyStdDev, headingStdDev));
   }
 }`}
         />
@@ -423,23 +425,36 @@ public class Robot extends OpModeRobot {
 
       <LessonSection id="check-your-work" title="Check your work">
         <p>
-          Deploy, put the robot on the floor with a tag in view, and open
-          AdvantageScope. Put <code>Drivetrain/Pose</code> and{" "}
-          <code>Vision/Pose</code> on the 2D field, and watch{" "}
-          <code>Vision/Accepted</code> and <code>Vision/TagCount</code>.
+          Start with the simulator. Run <strong>Simulate Robot Code</strong>,
+          enable Teleop, and open AdvantageScope. Put{" "}
+          <code>Drivetrain/Pose</code> and{" "}
+          <code>limelight/limelight/MT2_WPIBLUE/accepted</code> on the 2D field,
+          and watch{" "}
+          <code>limelight/limelight/MT2_WPIBLUE/rejectionReasons</code>.
         </p>
-
         <ol className="ml-5 list-decimal space-y-3">
-          <li>Park about two meters from a tag.</li>
+          <li>Drive to about two meters from a tag, facing it.</li>
           <li>Back away past four meters, then close in again.</li>
         </ol>
-
         <Box variant="alert-success" title="You should see">
           <p>
-            Near the tag, <code>Accepted</code> true and the two poses on top of
-            each other. Past four meters <code>Accepted</code> goes false and{" "}
-            <code>Vision/Pose</code> stops updating, then both come back when
-            you close in.
+            Near the tag, an accepted pose on top of the drivetrain&apos;s and
+            no reason logged. Past four meters the accepted pose disappears and
+            the reason reads <code>TAG_DISTANCE</code>. Both come back when you
+            close in. If nothing ever shows up, check that{" "}
+            <code>field.fmap</code> is in <code>src/main/deploy</code>.
+          </p>
+        </Box>
+
+        <p>
+          Then the real robot. Deploy, put it on the floor with a tag in view,
+          and repeat the same two steps with the same keys.
+        </p>
+        <Box variant="alert-success" title="You should see">
+          <p>
+            The same thing as in simulation. Then disable, and push the robot a
+            meter by hand with the tag in view: <code>Drivetrain/Pose</code>{" "}
+            follows the camera back to where the robot really is.
           </p>
         </Box>
       </LessonSection>
@@ -449,44 +464,43 @@ public class Robot extends OpModeRobot {
           {
             id: 1,
             question:
-              "The camera has exactly one AprilTag in frame. Which solver does Vision.java ask for, and why?",
+              "Why does Vision.java ask every camera for MegaTag2, even with three tags in view?",
             options: [
-              "MegaTag2, because one tag cannot pin down heading reliably, so the code hands the camera the gyro heading instead",
-              "Neither: a single-tag frame is skipped before a solver is chosen",
-              "Both, and it averages the two answers",
-              "MegaTag1, because it is more accurate at every tag count",
+              "MegaTag1 is only available in simulation",
+              "MegaTag2 takes the gyro's heading as given and solves only position, and the gyro knows heading better than a picture",
+              "MegaTag2 needs fewer standard deviations",
+              "MegaTag1 cannot see more than one tag",
             ],
-            correctAnswer: 0,
+            correctAnswer: 1,
             explanation:
-              "The code asks MegaTag1 first and reads fieldedTagCount off the answer. Below two tags it asks the same frame again as MegaTag2, which takes your heading as given and solves only position.",
+              "MegaTag1 solves heading from the tags, but the defaults ignore that heading anyway, because the gyro is better. MegaTag2 uses the gyro's heading and works with a single tag.",
           },
           {
             id: 2,
-            question:
-              "Why does the code walk readResultsQueue() instead of reading the camera's latest result?",
+            question: "What does readAcceptedPoseEstimates hand back?",
             options: [
-              "The latest result is only available in simulation",
-              "The queue is the only call that returns a timestamp",
-              "The queue holds every frame since the last call, so no frame is dropped and no frame is fused twice",
-              "Reading the latest result forces a NetworkTables flush",
+              "The newest picture only, even if it was already used",
+              "Every picture since the last call, including the ones that broke a rule",
+              "Every picture since the last call that passed the rules, oldest first",
+              "One averaged pose for the whole loop",
             ],
             correctAnswer: 2,
             explanation:
-              "Camera frames and robot loops do not line up. Some loops see no new frame and some see two. The queue hands you exactly what arrived.",
+              "Camera pictures and robot loops do not line up. Some loops see no new picture and some see two. The call hands you exactly what arrived, minus what the config threw out.",
           },
           {
             id: 3,
             question:
-              "What does a rejectionFlags value of zero tell you about a pose estimate?",
+              "A picture of one tag 5 meters away arrives. What happens to it?",
             options: [
-              "That no tags were in frame",
-              "That the library's own gates found nothing wrong with the frame",
-              "That the estimate came from MegaTag1 rather than MegaTag2",
-              "That the standard deviations have not been computed yet",
+              "It is accepted with a large standard deviation",
+              "withMaxAvgTagDistance(4.0) rejects it with TAG_DISTANCE, so it never reaches the drivetrain",
+              "It is accepted, because MegaTag2 has no rules",
+              "The camera switches to MegaTag1 for it",
             ],
             correctAnswer: 1,
             explanation:
-              "Zero means no gate fired. The defaults reject a lone tag past three meters or with ambiguity over 0.7. When a flag is set, PoseEstimateConfig.describeRejection names the reason.",
+              "The config's distance rule throws it out. logTelemetry() still records it under rejected, with TAG_DISTANCE as the reason, so you can see it happen.",
           },
           {
             id: 4,
@@ -495,26 +509,26 @@ public class Robot extends OpModeRobot {
             options: [
               "The current time is not available inside a periodic method",
               "The estimator rejects any measurement stamped with the current time",
-              "The timestamp tells the estimator which camera sent the frame",
+              "The timestamp tells the estimator which camera sent the picture",
               "The picture was taken before your code saw it, so the sighting belongs to that earlier moment",
             ],
             correctAnswer: 3,
             explanation:
-              "A frame takes time to process and arrive, and the robot keeps moving. The estimator needs to know when the picture was taken to place the sighting correctly.",
+              "A picture takes time to process and arrive, and the robot keeps moving. The estimator needs to know when it was taken to place the sighting correctly.",
           },
           {
             id: 5,
             question:
-              "Why does a MegaTag2 estimate go in with a heading standard deviation of 9,999,999?",
+              "In the simulator, the accepted pose lines up with the drivetrain's but never pulls it anywhere. Why?",
             options: [
-              "MegaTag2 does not report a heading at all, so the value is a placeholder",
-              "It is a debugging value left in from tuning",
-              "MegaTag2 solved from the heading you sent it, so feeding that heading back would be the robot confirming itself",
-              "The estimator rejects any measurement whose heading deviation is below one",
+              "LimelightSim only sends rejected pictures",
+              "addVisionMeasurement is skipped in simulation",
+              "The simulated wheels never slip, so the drivetrain's pose is already the truth the pretend camera photographs from",
+              "The field map is missing",
             ],
             correctAnswer: 2,
             explanation:
-              "MegaTag2 is handed your gyro heading and solves only position. Its reported heading is your own heading coming back, so a huge deviation tells the estimator to ignore it.",
+              "The pretend camera takes pictures from the drivetrain's own pose, and in simulation that pose is exact. There is no drift to fix. Checking the correction takes the real robot.",
           },
           {
             id: 6,
