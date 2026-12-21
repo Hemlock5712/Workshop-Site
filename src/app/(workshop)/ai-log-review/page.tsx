@@ -3,6 +3,7 @@ import LessonSection from "@/components/lesson/LessonSection";
 import FigureGrid from "@/components/lesson/FigureGrid";
 import CodeBlock from "@/components/CodeBlock";
 import Box from "@/components/Box";
+import ImageBlock from "@/components/ImageBlock";
 import DocumentationButton from "@/components/DocumentationButton";
 import {
   MarginNote,
@@ -148,8 +149,15 @@ export default function AILogReview() {
             , for Windows or Mac, and sign in.
           </li>
           <li>
-            Click the <strong>Code</strong> tab. The regular chat cannot open a
-            project, so this lesson always happens in Code.
+            Click <strong>Code</strong>, the <code>&lt;/&gt;</code> button in
+            the top right corner. The regular chat cannot open a project, so
+            this lesson always happens in Code.
+            <ImageBlock
+              src="/images/ai-log-review/code-tab.png"
+              maxWidth={420}
+              alt="Screenshot of the Claude desktop app's top bar with the Code button, a less-than slash greater-than icon in the top right corner, circled in red."
+              caption="The Code button sits next to the chat button in the top right."
+            />
           </li>
           <li>
             Click the folder button in the prompt box and open your robot
