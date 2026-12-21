@@ -1,0 +1,29 @@
+Practice match answers
+
+This match is made up. Times are seconds from the start of the Driver
+Station log. The robot log runs 7.3 s ahead, so add 7.3 to find the same
+moment there. An answer that counts from the start of auto is 5 s lower.
+
+1. Brownout at 41.0 s: everything at once
+   The battery drops from about 11.5 V to 5.4 V in one step.
+   In the logs: the arm (channel 10) reaches 86 A and the four drive motors
+   (channels 0 to 3) reach about 71 A each, at the same moment. The flywheel
+   (channel 11) was already near 45 A.
+   The robot was launching at full speed while lifting the arm.
+   A wrong answer: blaming the arm alone because it is first on the list.
+
+2. Brownout at 65.5 s: a slow climb
+   The battery sinks for more than three seconds before it reaches 6 V.
+   In the logs: the intake (channel 14) climbs from 15 A at 62 s to about
+   105 A. The drive motors hold steady near 55 A each and the flywheel near
+   45 A.
+   A guess about why: the intake jammed. The log shows the current climbing,
+   not what was in the intake.
+
+3. The arm stops short, from about 34 s to 37 s
+   In the robot log: Position settles at 1.15 rad with TargetPosition at
+   1.2 rad, and AtTarget stays false.
+   The log cannot tell you why.
+
+What the logs cannot tell you: motor temperature, and the current of any
+single motor by name. The wiring list gives you the names.

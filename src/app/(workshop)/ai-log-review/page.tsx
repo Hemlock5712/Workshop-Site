@@ -227,8 +227,8 @@ export default function AILogReview() {
       <LessonSection id="a-run-you-know" title="Ask about a run you know">
         <p>
           Start with the log from Conditions and Logging. You were there for
-          that run, so you already know the answers. Grade the assistant here
-          before you trust it with a log you have never seen.
+          that run, so grade the assistant here before you trust it with a log
+          you have never seen.
         </p>
         <CodeBlock
           language="text"
@@ -312,8 +312,26 @@ Then list what you could not check.`}
         <Split>
           <ProseBlock>
             <p>
-              At an event, the log comes off the robot. Practice this in the
-              shop before you rely on it in the pits.
+              Practice in the shop first. Unzip our made-up{" "}
+              <a
+                href="/logs/practice-match.zip"
+                download
+                className="text-[var(--accent)] underline hover:no-underline"
+              >
+                practice match
+              </a>{" "}
+              into your <code>logs</code> folder. Run the prompt below, but
+              start it with &quot;Open the practice-match logs&quot;, then check
+              the{" "}
+              <a
+                href="/logs/practice-match-answers.txt"
+                className="text-[var(--accent)] underline hover:no-underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                answers
+              </a>
+              .
             </p>
           </ProseBlock>
           <MarginNote label="Rules">
