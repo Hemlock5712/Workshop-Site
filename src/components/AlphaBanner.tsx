@@ -13,8 +13,9 @@ import { isApiChanging } from "@/data/lessons";
  * stop seeing coloured bars, including the ones that matter.
  *
  * The second state is the one that matters. A lesson or workshop carrying
- * `apiChanging` in `lessons.ts` is built on the pose estimation API, which is
- * about to change, and a student cannot tell that by looking at the code.
+ * `apiChanging` in `lessons.ts` uses field poses, and the WPILib 2027 beta moves
+ * the field origin from the blue corner to field center, with red on the
+ * left. A student cannot tell that by looking at the code.
  * Those pages get the strip in `--err`, which is exactly the "second hue earns
  * its keep" case globals.css describes. It is keyed off `lessons.ts` rather
  * than a per-page prop so that clearing it is one edit there.
@@ -51,7 +52,7 @@ export default function AlphaBanner() {
         }}
       >
         {apiChanging
-          ? "Alpha to Beta change: pose estimation changes in the WPILib 2027 beta, so the code in this lesson will change."
+          ? "Alpha to Beta change: the 2027 beta puts 0,0 at field center with red on the left, so these poses will change."
           : "WPILib 2027 is still in alpha: these pages change as the APIs settle."}
       </span>
     </div>

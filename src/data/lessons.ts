@@ -103,7 +103,7 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     blurb:
       "Mount a camera, correct odometry with AprilTags, and line up on a tag.",
     apiChanging:
-      "Pose estimation changes in the WPILib 2027 beta. Reviewed, but expect this code to change.",
+      "The 2027 beta moves 0,0 to field center with red on the left. Reviewed, but these poses will change.",
   },
   // Not a workshop. Side lessons for a team in a situation the bench course
   // does not assume, such as writing code before the robot exists. Each one
