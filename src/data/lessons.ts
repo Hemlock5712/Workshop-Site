@@ -24,7 +24,8 @@ export interface Lesson {
   /** Side material that can be skipped without breaking the required path. */
   optional?: boolean;
   /**
-   * The lesson leans on pose estimation, whose API is about to change. The
+   * The lesson leans on pose estimation, which changes between the WPILib 2027
+   * alpha and beta. The
    * page is reviewed, but a student should know the code will move. Use this
    * for a single lesson; `SectionMeta.apiChanging` covers a whole workshop.
    */
@@ -102,7 +103,7 @@ export const SECTIONS: ReadonlyArray<SectionMeta> = [
     blurb:
       "Mount a camera, correct odometry with AprilTags, and line up on a tag.",
     apiChanging:
-      "Pose estimation is changing soon. Reviewed, but expect this code to change.",
+      "Pose estimation changes in the WPILib 2027 beta. Reviewed, but expect this code to change.",
   },
   // Not a workshop. Side lessons for a team in a situation the bench course
   // does not assume, such as writing code before the robot exists. Each one

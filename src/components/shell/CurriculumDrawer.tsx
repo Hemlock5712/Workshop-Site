@@ -236,7 +236,7 @@ export default function CurriculumDrawer() {
                     border: "1px solid var(--err)",
                   }}
                 >
-                  API changing soon
+                  Alpha to Beta change
                 </span>
               )}
               <span
@@ -321,7 +321,7 @@ export default function CurriculumDrawer() {
                             color: "var(--err)",
                           }}
                         >
-                          API changing soon
+                          Alpha to Beta change
                         </span>
                       )}
                     </span>

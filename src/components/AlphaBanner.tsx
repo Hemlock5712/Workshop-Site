@@ -51,7 +51,7 @@ export default function AlphaBanner() {
         }}
       >
         {apiChanging
-          ? "API changing soon: pose estimation is being reworked, so the code in this lesson will change."
+          ? "Alpha to Beta change: pose estimation changes in the WPILib 2027 beta, so the code in this lesson will change."
           : "WPILib 2027 is still in alpha: these pages change as the APIs settle."}
       </span>
     </div>
