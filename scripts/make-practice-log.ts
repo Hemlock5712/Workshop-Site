@@ -1,34 +1,34 @@
 /**
- * Writes the made-up practice match that /ai-log-review links to: a robot
- * .wpilog plus a Driver Station .dslog and .dsevents, with known faults in it.
+ * Writes the made-up practice match that /ai-log-review links to: one robot
+ * .wpilog with known faults in it.
  *
- *   npx tsx scripts/make-practice-log.ts <output folder>
+ *   npx tsx scripts/make-practice-log.ts public/logs/practice-match.wpilog
  *
- * Zip the four files into public/logs/practice-match.zip. The answers are in
- * public/logs/practice-match-answers.txt, kept out of the zip because Claude
- * can read anything in the project's logs folder.
- *
- * WPILOG follows WPILib's published spec. FIRST does not publish the Driver
- * Station format, so .dslog version 4 follows what AdvantageScope reads.
+ * The answers are in public/logs/practice-match-answers.txt, a separate file
+ * because Claude can read anything in the project's logs folder. Update them
+ * when a number here changes. The file follows WPILib's published WPILOG spec.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { writeFileSync } from "node:fs";
 
 const DT = 0.02;
 const DURATION = 90;
-/** The robot program starts this long before the Driver Station log does. */
-const CLOCK_OFFSET = 7.3;
 const AUTO = [5, 20] as const;
 const TELEOP = [23, 83] as const;
-const START = Date.UTC(2026, 11, 21, 17, 0, 0) / 1000;
-const NAME = "practice-match";
 
-// Power channels, also written out as the wiring list.
+// Which motor each number in Frame.currents belongs to.
+const MOTORS = [
+  "Drive/FrontLeft",
+  "Drive/FrontRight",
+  "Drive/BackLeft",
+  "Drive/BackRight",
+  "Arm",
+  "Flywheel",
+  "Intake",
+];
 const DRIVE = [0, 1, 2, 3];
-const STEER = [4, 5, 6, 7];
-const ARM = 10;
-const FLYWHEEL = 11;
-const INTAKE = 14;
+const ARM = 4;
+const FLYWHEEL = 5;
+const INTAKE = 6;
 
 let seed = 5712;
 function noise(size: number): number {
@@ -80,14 +80,13 @@ function simulate(): Frame[] {
     const armGoal = within(t, 32, 37) ? armTarget - 0.05 : armTarget;
 
     const armError = armGoal - arm;
-    const currents = new Array<number>(24).fill(0);
+    const currents = new Array<number>(MOTORS.length).fill(0);
     if (live) {
       const push = Math.max(0, driveTarget - speed);
       // Fault 1: a full-speed launch and an arm lift land together at 41 s.
       const drive =
         driveTarget === 0 ? 0 : driveTarget === 4 ? 55 : 8 + push * 14;
       for (const c of DRIVE) currents[c] = drive + noise(1.5);
-      for (const c of STEER) currents[c] = driveTarget > 0 ? 3 + noise(1) : 0.5;
       currents[ARM] =
         armTarget > 0 ? 6 + Math.min(80, Math.abs(armError) * 55) : 0;
       currents[FLYWHEEL] =
@@ -97,11 +96,11 @@ function simulate(): Frame[] {
       if (intakeOn)
         currents[INTAKE] = t > 60 ? Math.min(115, 15 + (t - 62) * 26) : 15;
     }
-    for (let c = 0; c < 24; c++)
-      currents[c] = Math.min(127, Math.max(0, currents[c] ?? 0));
+    for (let c = 0; c < MOTORS.length; c++)
+      currents[c] = Math.max(0, currents[c] ?? 0);
 
     const total = currents.reduce((a, b) => a + b, 0);
-    const battery = 12.5 - 0.0165 * total - t * 0.003 + noise(0.02);
+    const battery = 12.5 - 0.0172 * total - t * 0.003 + noise(0.02);
     const wasBrownout = brownout;
     if (battery < 6 && !brownout) {
       brownout = true;
@@ -181,9 +180,17 @@ function wpilog(frames: Frame[]): Buffer {
     record(id, payload, us);
   };
   for (const f of frames) {
-    const us = Math.round((f.t + CLOCK_OFFSET) * 1e6);
+    const us = Math.round(f.t * 1e6);
     put("DS:enabled", f.enabled, us);
     put("DS:autonomous", f.auto, us);
+    put("NT:/Telemetry/BatteryVoltage", Number(f.battery.toFixed(3)), us);
+    MOTORS.forEach((motor, c) =>
+      put(
+        `NT:/Telemetry/${motor}/SupplyCurrent`,
+        Number((f.currents[c] ?? 0).toFixed(2)),
+        us
+      )
+    );
     for (const [name, value] of Object.entries(f.signals))
       put(
         `NT:/Telemetry/${name}`,
@@ -194,97 +201,10 @@ function wpilog(frames: Frame[]): Buffer {
   return Buffer.concat(out);
 }
 
-/** LabVIEW time: whole seconds since 1904, then a 64-bit fraction. */
-function labview(t: number): Buffer {
-  const b = Buffer.alloc(16);
-  b.writeBigInt64BE(BigInt(START + Math.floor(t) + 2082844800), 0);
-  b.writeBigUInt64BE(
-    BigInt(Math.floor((t - Math.floor(t)) * 2 ** 32)) << BigInt(32),
-    8
-  );
-  return b;
-}
-function dsHeader(): Buffer {
-  const version = Buffer.alloc(4);
-  version.writeInt32BE(4);
-  return Buffer.concat([version, labview(0)]);
-}
-
-function dslog(frames: Frame[]): Buffer {
-  const out = [dsHeader()];
-  for (const f of frames) {
-    const b = Buffer.alloc(47);
-    b.writeUInt8(12, 0); // trip time, half milliseconds
-    b.writeInt8(0, 1); // packet loss
-    b.writeUInt16BE(Math.round(f.battery * 256), 2);
-    b.writeUInt8(70, 4); // CPU, half percent
-    // Status bits are active low.
-    const teleop = f.enabled && !f.auto;
-    let set = 0;
-    if (f.brownout) set |= 1 << 7;
-    if (teleop) set |= (1 << 5) | (1 << 2);
-    if (f.auto) set |= 1 << 1;
-    if (!f.enabled) set |= (1 << 3) | 1;
-    b.writeUInt8(~set & 0xff, 5);
-    b.writeUInt8(80, 6); // CAN use, half percent
-    b.writeUInt8(90, 7); // Wi-Fi signal
-    b.writeUInt16BE(512, 8); // Wi-Fi bandwidth
-    b.writeUInt8(33, 13); // REV power distribution hub
-    // Channels 0 to 19: three 10-bit values in each 32-bit word.
-    for (let word = 0; word < 7; word++) {
-      let bits = 0;
-      for (let k = 0; k < 3; k++) {
-        const c = word * 3 + k;
-        if (c < 20)
-          bits += Math.round((f.currents[c] ?? 0) * 8) * 2 ** (k * 10);
-      }
-      if (word < 6) b.writeUInt32LE(bits, 15 + word * 4);
-      else b.writeUIntLE(bits, 15 + word * 4, 3);
-    }
-    out.push(b);
-  }
-  return Buffer.concat(out);
-}
-
-function dsevents(frames: Frame[]): Buffer {
-  const events: [number, string][] = [
-    [0.5, "Practice match, made-up data"],
-    [AUTO[0], "Autonomous enabled"],
-    [TELEOP[0], "Teleop enabled"],
-    [TELEOP[1], "Robot disabled"],
-  ];
-  const out = [dsHeader()];
-  for (const [t, message] of events) {
-    if (t > frames.length * DT) continue;
-    const body = Buffer.from(
-      `<TagVersion>1 <time> ${t.toFixed(3)} <message> ${message} `,
-      "utf8"
-    );
-    const size = Buffer.alloc(4);
-    size.writeInt32BE(body.length);
-    out.push(labview(t), size, body);
-  }
-  return Buffer.concat(out);
-}
-
-const folder = process.argv[2];
-if (!folder) throw new Error("Give an output folder.");
-mkdirSync(folder, { recursive: true });
+const file = process.argv[2];
+if (!file) throw new Error("Give an output file.");
 const frames = simulate();
-writeFileSync(join(folder, `${NAME}.wpilog`), wpilog(frames));
-writeFileSync(join(folder, `${NAME}.dslog`), dslog(frames));
-writeFileSync(join(folder, `${NAME}.dsevents`), dsevents(frames));
-writeFileSync(
-  join(folder, `${NAME}-wiring.txt`),
-  `Practice match power channels
-0 to 3: drive motors
-4 to 7: steer motors
-${ARM}: arm
-${FLYWHEEL}: flywheel
-${INTAKE}: intake
-All other channels are empty.
-`
-);
+writeFileSync(file, wpilog(frames));
 let was = false;
 for (const f of frames) {
   if (f.brownout !== was)

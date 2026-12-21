@@ -38,10 +38,10 @@ import { BookOpen } from "lucide-react";
  * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
  * time only from AdvantageKit topic names and the battery only from
  * conventional names, so on a log from `/conditions-and-logging` both come
- * back unchecked. The match report prompt names
- * `/DSLog/PowerDistributionCurrents` because the toolkit's power check does
- * not pick that topic up by itself. The Driver Station log reader is not yet
- * checked against a real Driver Station (`docs/WPILOG_ADVANCED.md`).
+ * back unchecked. `BatteryVoltage` and `SupplyCurrent` in Between matches are
+ * the exact names its power check looks for. The 2027 Driver Station's own log
+ * has battery voltage but no motor currents (`docs/LoggingKeys.md` in
+ * FirstDriverStation-Public), so the robot code has to log them.
  *
  * The SSH key install is a terminal step the toolkit will not do from chat
  * for any password but the public default. The page sends the student to the
@@ -312,17 +312,17 @@ Then list what you could not check.`}
         <Split>
           <ProseBlock>
             <p>
-              Practice in the shop first. Unzip our made-up{" "}
+              Practice in the shop first. Save our made-up{" "}
               <a
-                href="/logs/practice-match.zip"
+                href="/logs/practice-match.wpilog"
                 download
                 className="text-[var(--accent)] underline hover:no-underline"
               >
                 practice match
               </a>{" "}
               into your <code>logs</code> folder. Run the prompt below, but
-              start it with &quot;Open the practice-match logs&quot;, then check
-              the{" "}
+              start it with &quot;Open the practice-match.wpilog&quot;, then
+              check the{" "}
               <a
                 href="/logs/practice-match-answers.txt"
                 className="text-[var(--accent)] underline hover:no-underline"
@@ -347,6 +347,19 @@ Then list what you could not check.`}
             assistant needs a connection, and many venues have none.
           </li>
           <li>
+            Log what a brownout needs. Add{" "}
+            <code>
+              table.log(&quot;SupplyCurrent&quot;,
+              motor.getSupplyCurrent().getValue())
+            </code>{" "}
+            to each <code>logTo</code>, and{" "}
+            <code>
+              Telemetry.log(&quot;BatteryVoltage&quot;,
+              RobotController.getBatteryVoltage())
+            </code>{" "}
+            to <code>robotPeriodic</code>.
+          </li>
+          <li>
             Install the SSH key on the SystemCore. In Claude Code, run{" "}
             <code>/frc-toolkit:systemcore-provision</code> and follow the
             command it gives you at a terminal.
@@ -358,34 +371,26 @@ Then list what you could not check.`}
           </li>
         </ul>
         <p>
-          The Driver Station&apos;s log has the battery and current data yours
-          is missing. After a match, copy the newest <code>.dslog</code> and{" "}
-          <code>.dsevents</code> pair from{" "}
-          <code>C:\Users\Public\Documents\FRC\Log Files</code> into your{" "}
-          <code>logs</code> folder. Then connect to the robot and ask for a
-          report.
+          After a match, connect the laptop to the robot and ask for a report.
         </p>
         <CodeBlock
           language="text"
           title="Prompt: match report"
           code={`Download the newest log on the Systemcore that is not still being
-written. Open it with the newest Driver Station log in the logs
-folder, and sync the two. Report in four parts: what happened in one
-line, what to fix first with topic, time and how sure you are, what
-the logs cannot tell us, and the next test to run on the robot.
+written. In four parts: what happened in one line, what to fix first
+with topic, time and how sure you are, what the log cannot tell us,
+and the next test to run on the robot.
 
-If the robot browned out, look from 2 seconds before each brownout
+If the battery browned out, look from 2 seconds before each brownout
 to 1 second after:
-1. List the power channels by peak current, highest first. They are
-   in /DSLog/PowerDistributionCurrents.
+1. List the motors by peak SupplyCurrent, highest first.
 2. For each big draw, say if it started with the others, spiked,
    climbed slowly, or was already high.
 3. Say what the robot was doing, and which topic shows it.`}
         />
         <p>
           In a <strong>brownout</strong>, the battery voltage drops so low that
-          the robot cuts power to its motors. Match channel numbers to your
-          wiring.
+          the robot cuts power to its motors.
         </p>
         <p>
           Check every fix-first item in AdvantageScope, then hand it to the
