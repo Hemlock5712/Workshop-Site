@@ -160,8 +160,13 @@ export default function AILogReview() {
             />
           </li>
           <li>
-            Click the folder button in the prompt box and open your robot
+            Click the folder menu under the prompt box and open your robot
             project, the folder with <code>build.gradle</code> in it.
+            <ImageBlock
+              src="/images/ai-log-review/folder-menu.png"
+              alt="Screenshot of the Code tab's prompt box with the folder menu under it circled in red. The menu shows the open folder's name."
+              caption="The folder menu shows the open folder. Yours shows your robot project."
+            />
           </li>
           <li>
             Paste this prompt, and approve each command it asks to run.
