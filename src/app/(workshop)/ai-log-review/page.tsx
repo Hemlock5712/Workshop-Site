@@ -36,9 +36,12 @@ import { BookOpen } from "lucide-react";
  * Every claim about the toolkit comes from its own docs: `docs/WPILOG.md`,
  * `docs/CHECKS.md`, `docs/SAFETY.md`, `docs/GETTING_STARTED.md`,
  * `docs/SYSTEMCORE.md` and `docs/FAQ.md`. In particular the scan reads loop
- * time only from AdvantageKit topic names and the battery only from
- * conventional names, so on a log from `/conditions-and-logging` both come
- * back unchecked.
+ * time only from AdvantageKit topic names, so on a log from
+ * `/conditions-and-logging` it comes back unchecked. `BatteryVoltage` and
+ * `SupplyCurrent`, logged since that lesson, are the exact names its power
+ * check looks for. The 2027 Driver Station's own log has battery voltage but
+ * no motor currents (`docs/LoggingKeys.md` in FirstDriverStation-Public), so
+ * the robot code has to log them.
  *
  * The SSH key install is a terminal step the toolkit will not do from chat
  * for any password but the public default. The page sends the student to the
@@ -224,8 +227,8 @@ export default function AILogReview() {
       <LessonSection id="a-run-you-know" title="Ask about a run you know">
         <p>
           Start with the log from Conditions and Logging. You were there for
-          that run, so you already know the answers. Grade the assistant here
-          before you trust it with a log you have never seen.
+          that run, so grade the assistant here before you trust it with a log
+          you have never seen.
         </p>
         <CodeBlock
           language="text"
@@ -236,7 +239,7 @@ the robot enabled, and which topics did it record?`}
         <p>
           <strong>You should see:</strong> one enabled stretch that matches when
           you enabled the OpMode, and your mechanism&apos;s table under{" "}
-          <code>NT:/Telemetry</code> with four topics in it. If it gets this
+          <code>NT:/Telemetry</code> with five topics in it. If it gets this
           wrong on a run you remember, do not trust the next answer.
         </p>
         <p>Now ask it to look for trouble.</p>
@@ -248,9 +251,12 @@ time, and say whether it is in the log or a guess about why.
 Then list what you could not check.`}
         />
         <p>
-          The scan looks for a battery voltage and a loop time, and your log has
-          neither, so both come back on the could-not-check list. That does not
-          mean the battery was fine. It means nobody recorded it.
+          The scan looks for a loop time, and your log has none, so it comes
+          back on the could-not-check list. That does not mean every loop was on
+          time. It means nobody recorded it.
+        </p>
+        <p>
+          The same scan works live over NetworkTables, on a running simulator.
         </p>
       </LessonSection>
 
@@ -306,9 +312,26 @@ Then list what you could not check.`}
         <Split>
           <ProseBlock>
             <p>
-              At an event, the log comes off the robot instead of out of your
-              project. Try it on a practice match in the shop before you rely on
-              it in the pits.
+              Practice in the shop first. Save our made-up{" "}
+              <a
+                href="/logs/practice-match.wpilog"
+                download
+                className="text-[var(--accent)] underline hover:no-underline"
+              >
+                practice match
+              </a>{" "}
+              into your <code>logs</code> folder. Run the prompt below, but
+              start it with &quot;Open the practice-match.wpilog&quot;, then
+              check the{" "}
+              <a
+                href="/logs/practice-match-answers.txt"
+                className="text-[var(--accent)] underline hover:no-underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                answers
+              </a>
+              .
             </p>
           </ProseBlock>
           <MarginNote label="Rules">
@@ -324,6 +347,11 @@ Then list what you could not check.`}
             assistant needs a connection, and many venues have none.
           </li>
           <li>
+            Log <code>SupplyCurrent</code> for every other motor on the robot,
+            drive motors included. The report cannot blame a motor you did not
+            log.
+          </li>
+          <li>
             Install the SSH key on the SystemCore. In Claude Code, run{" "}
             <code>/frc-toolkit:systemcore-provision</code> and follow the
             command it gives you at a terminal.
@@ -335,26 +363,48 @@ Then list what you could not check.`}
           </li>
         </ul>
         <p>
-          After a match, connect the laptop to the robot and ask for a short
-          report.
+          After a match, connect the laptop to the robot and ask for a report.
         </p>
         <CodeBlock
           language="text"
-          title="Prompt"
+          title="Prompt: match report"
           code={`Download the newest log on the Systemcore that is not still being
 written. In four parts: what happened in one line, what to fix first
 with topic, time and how sure you are, what the log cannot tell us,
-and the next test to run on the robot.`}
+and the next test to run on the robot.
+
+If the battery browned out, look from 2 seconds before each brownout
+to 1 second after:
+1. List the motors by peak SupplyCurrent, highest first.
+2. For each big draw, say if it started with the others, spiked,
+   climbed slowly, or was already high.
+3. Say what the robot was doing, and which topic shows it.`}
         />
         <p>
-          Check every fix-first item in AdvantageScope, the same way, then hand
-          it to the student who owns that code. A question the log cannot answer
-          tells you what to add to your mechanism&apos;s <code>logTo</code>{" "}
-          before the next match.
+          In a <strong>brownout</strong>, the battery voltage drops so low that
+          the robot cuts power to its motors.
+        </p>
+        <p>
+          Check every fix-first item in AdvantageScope, then hand it to the
+          student who owns that code. A question the log cannot answer shows
+          what to add to your mechanism&apos;s <code>logTo</code>.
+        </p>
+        <p>
+          If the SystemCore itself looks like the problem, ask Claude for a{" "}
+          <strong>support bundle</strong>. Upload that file to{" "}
+          <a
+            href="https://tools.limelightvision.io/ghost-csa"
+            className="text-[var(--accent)] underline hover:no-underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ghost CSA
+          </a>
+          , Limelight&apos;s AI tool for reading them.
         </p>
         <WatchOut>
-          Fetch logs in the pits with the robot disabled, never while it is
-          queued or on the field.
+          Fetch logs and bundles in the pits with the robot disabled, never
+          while it is queued or on the field.
         </WatchOut>
       </LessonSection>
 
@@ -422,16 +472,16 @@ and the next test to run on the robot.`}
           {
             id: 3,
             question:
-              "The scan lists the battery check under what it could not check. What does that mean?",
+              "The scan lists the loop time check under what it could not check. What does that mean?",
             options: [
-              "The battery stayed above brownout for the whole run",
+              "Every loop ran on time for the whole run",
               "The scan stopped partway through the file",
-              "The battery check only runs during a real match",
-              "The log has no battery voltage for the scan to read",
+              "The loop time check only runs during a real match",
+              "The log has no loop time for the scan to read",
             ],
             correctAnswer: 3,
             explanation:
-              "Could not check means missing data, not a clean result. Your log holds your mechanism's four topics and no battery voltage, so the battery could have sagged and nobody would know.",
+              "Could not check means missing data, not a clean result. Your log holds your mechanism's five topics and the battery voltage, but no loop time, so the code could have run slow and nobody would know.",
           },
           {
             id: 4,
